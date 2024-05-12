@@ -37,17 +37,18 @@ interface
 
 uses
   iORM.DB.Interfaces, iORM.Context.Properties.Interfaces, System.Rtti,
-  iORM.DB.SqLite.SqlDataConverter, iORM.Context.Interfaces;
+  iORM.DB.SqLite.SqlDataConverter, iORM.Context.Interfaces,
+  iORM.DB.Sql.DataConverter.Base, iORM.DB.Query.Interfaces;
 
 type
 
   // Classe che si occupa di convertire i dati per la compilazione
   //  dell'SQL
-  TioSqlDataConverterFirebird = class(TioSqlDataConverterSqLite)  // (TioSqlDataConverter)
+  TioSqlDataConverterFirebird = class(TioSqlDataConverterBase)
   strict protected
   public
-    class function TValueToSql(const AValue:TValue): String; override;
-    class procedure SetQueryParamByContext(const AQuery:IioQuery; const AProp:IioProperty;const AContext:IioContext); override;
+    function TValueToSql(const AValue:TValue): String; override;
+    procedure SetQueryParamByContext(const AQuery:IioQuery; const AProp:IioProperty;const AContext:IioContext); override;
   end;
 
 implementation
@@ -58,7 +59,7 @@ uses
 
 { TioSqlDataConverterFirebird }
 
-class procedure TioSqlDataConverterFirebird.SetQueryParamByContext(
+procedure TioSqlDataConverterFirebird.SetQueryParamByContext(
   const AQuery: IioQuery; const AProp: IioProperty;
   const AContext: IioContext);
 var
@@ -98,7 +99,7 @@ begin
     inherited;
 end;
 
-class function TioSqlDataConverterFirebird.TValueToSql(const AValue: TValue): String;
+function TioSqlDataConverterFirebird.TValueToSql(const AValue: TValue): String;
 begin
   // Usa il risultato della classe antenata e ne modifica il risultato solo in
   // caso di DateTime

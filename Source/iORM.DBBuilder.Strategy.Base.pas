@@ -39,6 +39,7 @@ uses
   iORM.DBBuilder.Interfaces;
 
 type
+  TioDBBuilderStrategyRef = class of TioDBBuilderStrategyBase;
 
   TioDBBuilderStrategyBase = class(TInterfacedObject, IioDBBuilderStrategy)
   private

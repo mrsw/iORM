@@ -37,7 +37,6 @@ interface
 {$I ioGlobalDef.inc}   // iORM global definitions
 
 uses
-  iORM.DB.Interfaces,
   FireDAC.Stan.Def,
   FireDAC.Phys.SQLite,
   FireDAC.Phys.SQLiteWrapper.Stat,
@@ -51,35 +50,19 @@ uses
   FireDAC.ConsoleUI.Wait,
 {$ENDIF}
   FireDAC.Stan.Async,
-  FireDAC.Comp.UI;
+  FireDAC.Comp.UI,
+
+  iORM.DB.Interfaces,
+  iORM.Connection,
+  iORM.DB.ConnectionInfo.Interfaces,
+  iORM.DB.Connection.Interfaces,
+  iORM.DB.QueryContainer.Interfaces
+  ;
 
 
 type
-
-  // This is the base class for all connections
-  TioConnectionBase = class(TInterfacedObject, IioConnection)
-  strict private
-    FConnectionInfo: IioConnectionInfo;
-    FTransactionCounter: Integer;
-  strict protected
-    procedure DoStartTransaction; virtual; abstract;
-    procedure DoCommitTransaction; virtual; abstract;
-    procedure DoRollbackTransaction; virtual; abstract;
-  public
-    constructor Create(const AConnectionInfo: IioConnectionInfo);
-    function IsDBConnection: Boolean;
-    function IsHttpConnection: Boolean;
-    function AsDBConnection: IioConnectionDB; virtual;
-    function AsHttpConnection: IioConnectionHttp; virtual;
-    function GetConnectionInfo: IioConnectionInfo;
-    function InTransaction: Boolean; virtual; abstract;
-    procedure StartTransaction;
-    procedure Commit;
-    procedure Rollback;
-  end;
-
   // This is the specialized class for DB connections
-  TioConnectionDB = class(TioConnectionBase, IioConnectionDB)
+  TioConnectionDB = class(TioConnectionBase, IioConnectionDB, IioQueryContainer, IioDBConnectionInfo)
   strict private
     FConnection: TioInternalSqlConnection;
     FFDGUIxWaitCursor: TFDGUIxWaitCursor;
@@ -95,90 +78,120 @@ type
     destructor Destroy; override;
     procedure LastTransactionTimestampReset;
     function LastTransactionTimestamp: TDateTime;
-    function AsDBConnection: IioConnectionDB; override;
-    function QueryContainer: IioQueryContainer;
+//    function TryGetQuery(AQueryIdentity:String; out ResultQuery:IioQuery): Boolean;
+//    procedure AddQuery(AQueryIdentity:String; AQuery:IioQuery);
+//    procedure CleanQueryConnectionsRef;
+//    function AsDBConnection: IioConnectionDB; override;
+    function GetQueryContainer: IioQueryContainer;
     function GetConnection: TioInternalSqlConnection;
+    function GetDBConnectionInfo: IioDBConnectionInfo;
     function InTransaction: Boolean; override;
+    procedure CleanQueryConnectionsRef;
+
+    property GetConnectionInfo: IioDBConnectionInfo read GetDBConnectionInfo implements IioDBConnectionInfo;
+    property QueryContainer: IioQueryContainer read GetQueryContainer implements IioQueryContainer;
   end;
 
 implementation
 
 uses
-  iORM.DB.Factory, iORM.Exceptions, System.SysUtils;
+  System.SysUtils,
+  System.DateUtils,
 
-{ TioConnectionSqLite }
+  iORM.DB.Factory,
+  iORM.Exceptions,
+  iORM.DB.Query.Interfaces
 
-function TioConnectionBase.AsDBConnection: IioConnectionDB;
-begin
-  if not Self.IsDBConnection then
-    raise EioException.Create(Self.ClassName + '.AsDBConnection: Operation not allowed by this connection type.');
-end;
+  ;
 
-function TioConnectionBase.AsHttpConnection: IioConnectionHttp;
-begin
-  if not Self.IsHttpConnection then
-    raise EioException.Create(Self.ClassName + '.AsHttpConnection: Operation not allowed by this connection type.');
-end;
-
-procedure TioConnectionBase.Commit;
-begin
-  inherited;
-  Dec(FTransactionCounter);
-  if FTransactionCounter > 0 then Exit;
-  DoCommitTransaction;
-  // Free connection if needed (if not persistent)
-  if not FConnectionInfo.Persistent then
-    TioDBFactory.ConnectionContainer.FreeConnection(Self);
-end;
-
-constructor TioConnectionBase.Create(const AConnectionInfo: IioConnectionInfo);
-begin
-  inherited Create;
-  FConnectionInfo := AConnectionInfo;
-  FTransactionCounter := 0;
-end;
-
-function TioConnectionBase.GetConnectionInfo: IioConnectionInfo;
-begin
-  Result := FConnectionInfo;
-end;
-
-function TioConnectionBase.IsDBConnection: Boolean;
-begin
-  Result := (FConnectionInfo.ConnectionType <> TioConnectionType.ctHTML);
-end;
-
-function TioConnectionBase.IsHttpConnection: Boolean;
-begin
-  Result := (FConnectionInfo.ConnectionType = TioConnectionType.ctHTML);
-end;
-
-procedure TioConnectionBase.Rollback;
-begin
-  DoRollbackTransaction;
-  FTransactionCounter := 0;
-  // Free connection if needed (if not persistent)
-  if not FConnectionInfo.Persistent then
-    TioDBFactory.ConnectionContainer.FreeConnection(Self);
-end;
-
-procedure TioConnectionBase.StartTransaction;
-begin
-  inherited;
-  if FTransactionCounter <= 0 then
-  begin
-    DoStartTransaction;
-    FTransactionCounter := 0;
-  end;
-  inc(FTransactionCounter);
-end;
+//{ TioConnectionSqLite }
+//
+//function TioConnectionBase.AsDBConnection: IioConnectionDB;
+//begin
+//  if not Self.IsDBConnection then
+//    raise EioException.Create(Self.ClassName + '.AsDBConnection: Operation not allowed by this connection type.');
+//end;
+//
+//function TioConnectionBase.AsHttpConnection: IioConnectionHttp;
+//begin
+//  if not Self.IsHttpConnection then
+//    raise EioException.Create(Self.ClassName + '.AsHttpConnection: Operation not allowed by this connection type.');
+//end;
+//
+//procedure TioConnectionBase.Commit;
+//begin
+//  inherited;
+//  Dec(FTransactionCounter);
+//  if FTransactionCounter > 0 then Exit;
+//  DoCommitTransaction;
+//  // Free connection if needed (if not persistent)
+//  if not FConnectionInfo.Persistent then
+//    TioDBFactory.ConnectionContainer.FreeConnection(Self);
+//end;
+//
+//constructor TioConnectionBase.Create(const AConnectionInfo: IioConnectionInfo);
+//begin
+//  inherited Create;
+//  FConnectionInfo := AConnectionInfo;
+//  FTransactionCounter := 0;
+//end;
+//
+//function TioConnectionBase.GetConnectionInfo: IioConnectionInfo;
+//begin
+//  Result := FConnectionInfo;
+//end;
+//
+//function TioConnectionBase.IsDBConnection: Boolean;
+//begin
+//  Result := Supports(FConnectionInfo, IioDBConnectionInfo); // (FConnectionInfo.ConnectionType <> TioConnectionType.ctHTML);
+//end;
+//
+//function TioConnectionBase.IsHttpConnection: Boolean;
+//begin
+//  Result := Supports(FConnectionInfo, IioHTTPConnectionInfo); // (FConnectionInfo.ConnectionType = TioConnectionType.ctHTML);
+//end;
+//
+//procedure TioConnectionBase.Rollback;
+//begin
+//  DoRollbackTransaction;
+//  FTransactionCounter := 0;
+//  // Free connection if needed (if not persistent)
+//  if not FConnectionInfo.Persistent then
+//    TioDBFactory.ConnectionContainer.FreeConnection(Self);
+//end;
+//
+//procedure TioConnectionBase.StartTransaction;
+//begin
+//  inherited;
+//  if FTransactionCounter <= 0 then
+//  begin
+//    DoStartTransaction;
+//    FTransactionCounter := 0;
+//  end;
+//  inc(FTransactionCounter);
+//end;
 
 { TioConnectionDB }
 
-function TioConnectionDB.AsDBConnection: IioConnectionDB;
+//function TioConnectionDB.AsDBConnection: IioConnectionDB;
+//begin
+//  inherited;
+//  Result := Self;
+//end;
+
+//procedure TioConnectionDB.AddQuery(AQueryIdentity: String; AQuery: IioQuery);
+//begin
+//  FQueryContainer.AddQuery(AQueryIdentity, AQuery);
+//end;
+//
+//procedure TioConnectionDB.CleanQueryConnectionsRef;
+//begin
+//  FQueryContainer.CleanQueryConnectionsRef;
+//end;
+
+procedure TioConnectionDB.CleanQueryConnectionsRef;
 begin
-  inherited;
-  Result := Self;
+  FQueryContainer.CleanQueryConnectionsRef;
 end;
 
 constructor TioConnectionDB.Create(const AConnection: TioInternalSqlConnection;
@@ -240,15 +253,20 @@ begin
   Result := FConnection.InTransaction;
 end;
 
-function TioConnectionDB.QueryContainer: IioQueryContainer;
+function TioConnectionDB.GetQueryContainer: IioQueryContainer;
 begin
   Result := FQueryContainer;
 end;
 
+//function TioConnectionDB.TryGetQuery(AQueryIdentity: String; out ResultQuery: IioQuery): Boolean;
+//begin
+//  Result := FQueryContainer.TryGetQuery(AQueryIdentity, ResultQuery);
+//end;
+
 function TioConnectionDB.GetCurrentTimeStamp: TDateTime;
 var
   LQuery: IioQuery;
-  function SQLiteDateTimeToDateTime(const AStrDateTime: String): TDateTime;
+  function ISO8601DateTimeToDateTime(const AStrDateTime: String): TDateTime;
   var
     LFormatSettings: TFormatSettings;
   begin
@@ -266,13 +284,18 @@ begin
   try
     // NB: SQLite ritorna i current_timestamp come una stringa che poi va convertita in
     //      TDateTime, invece per gli altri DB non c'è bisogno di questa conversione.
-    if GetConnectionInfo.ConnectionType = TioConnectionType.ctSQLite then
-      Result := SQLiteDateTimeToDateTime(LQuery.Fields[0].AsString)
+    if not (GetConnectionInfo as IioDBConnectionInfo).NativeDateTime then
+      Result := ISO8601DateTimeToDateTime(LQuery.Fields[0].AsString)
     else
       Result := LQuery.Fields[0].AsDateTime;
   finally
     LQuery.Close;
   end;
+end;
+
+function TioConnectionDB.GetDBConnectionInfo: IioDBConnectionInfo;
+begin
+  Result := inherited GetConnectionInfo as IioDBConnectionInfo;
 end;
 
 function TioConnectionDB.LastTransactionTimestamp: TDateTime;

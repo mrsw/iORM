@@ -143,7 +143,7 @@ begin
       LSchemaTable.AddField(TioDBBuilderFactory.NewSchemaField(LProperty));
   // Add the ClassInfo field if necessary
   if LSchemaTable.IsTrueClass then
-    LSchemaTable.AddField(TioDBBuilderFactory.NewSchemaFieldClassInfo);
+    LSchemaTable.AddField(TioDBBuilderFactory.NewSchemaFieldClassInfo);      // Carlo Marona: check for quoted identifiers integration
   // Add indexes
   BuildIndexList(LSchemaTable, AMap);
   // Add sequence

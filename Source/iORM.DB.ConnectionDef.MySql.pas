@@ -7,7 +7,9 @@ uses
   iORM.DB.Interfaces,
   iORM.CommonTypes,
   iORM.DBBuilder.Interfaces,
-  iORM.DB.ConnectionDef
+  iORM.DB.ConnectionDef,
+  iORM.DB.ConnectionDef.Interfaces,
+  iORM.ConnectionInfo.Interfaces
 
   ;
 
@@ -16,6 +18,7 @@ type
   // Class for MySQL connection
   TioMySQLConnectionDef = class(TioDBConnectionDef)
   protected
+    function BuildConnectionInfo: IioConnectionInfo; override;
     function GetConnectionDef: IIoConnectionDef; override;
     procedure InitConnectionDef; override;
   public
@@ -49,14 +52,50 @@ implementation
 uses
   System.IOUtils,
   System.SysUtils,
-  iORM.DB.ConnectionContainer,
+
+  iORM.ConnectionContainer,
   iORM,
-  iORM.DBBuilder.Factory
+  iORM.DBBuilder.Factory,
+  iORM.DB.ConnectionInfo,
+  iORM.DB.Types,
+  iORM.Strategy.DB,
+  iORM.DB.MySql.SqlDataConverter,
+  iORM.DBBuilder.Strategy.WithAlterTable,
+  iORM.DBBuilder.SqlGenerator.MySql,
+  iORM.DB.MySql.SqlGenerator
 
   ;
 
 
 { TioMySQLConnectionDef }
+
+function TioMySQLConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+var
+  LConnectionInfo: TioDBConnectionInfo;
+begin
+  LConnectionInfo := TioDBConnectionInfo.Create(
+    ConnectionName,
+    Persistent,
+    TioStrategyDB,
+    TioSqlDataConverterMySql.Create(QuotedIdentifiers, False, True, CharSet, Collation),
+    TioDBBuilderStrategyWithAlter,
+    TioSqlGeneratorMySql,
+    TioDBBuilderSqlGenMySql
+  );
+
+  LConnectionInfo.CharSet := CharSet;
+  LConnectionInfo.Collation := Collation;
+  LConnectionInfo.UserName := UserName;
+  LConnectionInfo.Password := Password;
+  LConnectionInfo.KeyGenerationTime := kgtAfterInsert;
+  LConnectionInfo.NativeDateTime := True;
+  LConnectionInfo.NativeBoolean := False;
+  LConnectionInfo.QuotedIdentifiers := QuotedIdentifiers;
+  LConnectionInfo.Params := ConnectionDef.Params;
+  LConnectionInfo.ForceAlterSchemaTables := False;
+
+  Result := LConnectionInfo;
+end;
 
 constructor TioMySQLConnectionDef.Create(AOwner: TComponent);
 begin
@@ -72,8 +111,7 @@ end;
 
 function TioMySQLConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
-  Result := TioConnectionManager.NewMySQLConnectionDef(Server, GetFullPathDatabase, UserName, Password, CharSet,
-    AsDefault, Persistent, Pooled, Name);
+  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
 end;
 
 procedure TioMySQLConnectionDef.InitConnectionDef;

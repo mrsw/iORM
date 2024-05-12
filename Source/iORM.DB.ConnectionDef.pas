@@ -36,7 +36,12 @@ unit iORM.DB.ConnectionDef;
 interface
 
 uses
-  System.Classes, iORM.DB.Interfaces, iORM.CommonTypes, iORM.DBBuilder.Interfaces;
+  System.Classes,
+  iORM.CommonTypes,
+  iORM.DBBuilder.Interfaces,
+  iORM.ConnectionDef,
+  iORM.DB.ConnectionDef.Interfaces
+  ;
 
 type
 
@@ -44,8 +49,6 @@ type
   TioOSAuthent = (oaNo, oaYes);
   TioSQLDialect = (sqlDialect1, sqlDialect2, sqlDialect3);
   TioProtocol = (pLocal, pNetBEUI, pSPX, pTCPIP);
-
-  TioCustomConnectionDef = class;
 
   TioDBBuilderBeforeCreateOrAlterDBEvent = procedure(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult;
     const AScript, AWarnings: TStrings; var AAbort: Boolean) of object;
@@ -65,38 +68,6 @@ type
     property Indexes: Boolean read FIndexes write FIndexes default True;
     property ForeignKeys: Boolean read FForeignKeys write FForeignKeys default True;
   end;
-
-  // Base class for all ConnectionDef components
-  TioCustomConnectionDef = class(TComponent)
-  strict private
-    FOnAfterRegister: TNotifyEvent;
-    FOnBeforeRegister: TNotifyEvent;
-    // Fields
-    FAsDefault: Boolean;
-    FIsRegistered: Boolean;
-    FPersistent: Boolean;
-    function Get_Version: String;
-    procedure SetAsDefault(const Value: Boolean);
-  protected
-    procedure DoAfterRegister;
-    procedure DoBeforeRegister;
-    procedure InitConnectionDef; virtual;
-    procedure Loaded; override;
-  public
-    constructor Create(AOwner: TComponent); override;
-
-    procedure RegisterConnectionDef; virtual;
-    // Properties
-    property AsDefault: Boolean read FAsDefault write SetAsDefault;
-    property IsRegistered: Boolean read FIsRegistered;
-    property Persistent: Boolean read FPersistent write FPersistent;
-  published
-    property _Version: String read Get_Version;
-    // Events
-    property OnAfterRegister: TNotifyEvent read FOnAfterRegister write FOnAfterRegister;
-    property OnBeforeRegister: TNotifyEvent read FOnBeforeRegister write FOnBeforeRegister;
-  end;
-
 
   TioDBConnectionDef = class(TioCustomConnectionDef)
   strict private
@@ -170,88 +141,15 @@ type
 implementation
 
 uses
-  System.IOUtils, iORM.DB.ConnectionContainer, System.SysUtils,
-  iORM, iORM.DBBuilder.Factory;
+  System.IOUtils,
+  System.SysUtils,
+  System.StrUtils,
 
-{ TioCustomConnectionDef }
+  iORM.ConnectionContainer,
+  iORM,
+  iORM.DBBuilder.Factory
 
-constructor TioCustomConnectionDef.Create(AOwner: TComponent);
-begin
-  inherited;
-
-  FAsDefault := True;
-  FIsRegistered := False;
-  FPersistent := False;
-end;
-
-procedure TioCustomConnectionDef.DoAfterRegister;
-begin
-  if Assigned(FOnAfterRegister) then
-    FOnAfterRegister(Self);
-end;
-
-procedure TioCustomConnectionDef.DoBeforeRegister;
-begin
-  if Assigned(FOnBeforeRegister) then
-    FOnBeforeRegister(Self);
-end;
-
-function TioCustomConnectionDef.Get_Version: String;
-begin
-  Result := io.Version;
-end;
-
-procedure TioCustomConnectionDef.InitConnectionDef;
-begin
-
-end;
-
-procedure TioCustomConnectionDef.Loaded;
-begin
-  inherited;
-  // Register itself in the ConnectionManager if not already registered (byTioPrototypeBindSource)
-  if (csDesigning in ComponentState) then
-    Exit;
-  if (not FIsRegistered) then
-    RegisterConnectionDef;
-end;
-
-procedure TioCustomConnectionDef.RegisterConnectionDef;
-begin
-//  inherited;      // Why? This is a virtual method and doesn't exists in anchestor class - Carlo Marona 2024-01-13
-  DoBeforeRegister;
-
-  InitConnectionDef;
-
-  // Mark the connection as registered in the ConnectionManager
-  FIsRegistered := True;
-  // Fire the OnAfterRegister event if implemented
-  DoAfterRegister;
-end;
-
-procedure TioCustomConnectionDef.SetAsDefault(const Value: Boolean);
-var
-  I: Integer;
-  LConnectionDef: TioCustomConnectionDef;
-begin
-  FAsDefault := Value;
-  if Value then
-  begin
-    // Uncheck previous default connection
-    for I := 0 to Owner.ComponentCount - 1 do
-    begin
-      if (Owner.Components[I] is TioCustomConnectionDef) and (Owner.Components[I] <> Self) then
-      begin
-        LConnectionDef := TioCustomConnectionDef(Owner.Components[I]);
-        LConnectionDef.AsDefault := False;
-      end;
-    end;
-    // If not in design or load mode the
-    // NB: Messo anche qui perchè venga impostata la connessione di default anche a runtime
-    if not((csDesigning in ComponentState) or (csLoading in ComponentState)) then
-      TioConnectionManager.UseConnection(Self.Name);
-  end;
-end;
+  ;
 
 { TioSQLMonitor }
 
@@ -312,6 +210,10 @@ var
   LAbort: Boolean;
   LDBBuilderEngine: IioDBBuilderEngine;
 begin
+  // No need to create database if not is a default connection - Carlo Marona 2024-02-17
+  if not AsDefault then
+    exit;
+
   LAbort := False;
   LDBBuilderEngine := TioDBBuilderFactory.NewEngine(Name, FAutoCreateDBProps.Indexes, FAutoCreateDBProps.ForeignKeys);
   if Assigned(FOnBeforeCreateOrAlterDBEvent) then

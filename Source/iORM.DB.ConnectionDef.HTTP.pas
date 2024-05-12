@@ -4,10 +4,11 @@ interface
 
 uses
   System.Classes,
-  iORM.DB.Interfaces,
+//  iORM.DB.Interfaces,
   iORM.CommonTypes,
-  iORM.DBBuilder.Interfaces,
-  iORM.DB.ConnectionDef
+//  iORM.DBBuilder.Interfaces,
+  iORM.ConnectionDef,
+  iORM.ConnectionInfo.Interfaces
 
   ;
 
@@ -21,6 +22,7 @@ type
     FPassword: String;
     FUserName: String;
   protected
+    function BuildConnectionInfo: IioConnectionInfo; override;
     procedure InitConnectionDef; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -28,7 +30,7 @@ type
     property AsDefault;
     property BaseURL: String read FBaseURL write FBaseURL;
     property Password: String read FPassword write FPassword;
-    property Persistent;
+    property Persistent default True;
     property UserName: String read FUserName write FUserName;
   end;
 
@@ -36,11 +38,22 @@ type
 implementation
 
 uses
-  iORM.DB.ConnectionContainer
+  iORM.ConnectionContainer,
+  iORM.Strategy.Http,
+  iORM.Http.ConnectionInfo
 
   ;
 
 { TioHttpConnectionDef }
+
+function TioHttpConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+var
+  LConnectionInfo: TioHTTPConnectionInfo;
+begin
+  LConnectionInfo := TioHttpConnectionInfo.Create(ConnectionName, Persistent, BaseURL, TioStrategyHttp);
+  LConnectionInfo.UserName := UserName;
+  LConnectionInfo.Password := Password;
+end;
 
 constructor TioHttpConnectionDef.Create(AOwner: TComponent);
 begin
@@ -52,7 +65,8 @@ procedure TioHttpConnectionDef.InitConnectionDef;
 begin
   inherited;
 
-  TioConnectionManager.NewHttpConnection(BaseURL, AsDefault, Persistent, Name);
+  // Completare Carlo
+//  TioConnectionManager.NewHttpConnection(BaseURL, AsDefault, Persistent, Name);
 end;
 
 end.

@@ -7,7 +7,9 @@ uses
   iORM.DB.Interfaces,
   iORM.CommonTypes,
   iORM.DBBuilder.Interfaces,
-  iORM.DB.ConnectionDef
+  iORM.DB.ConnectionDef,
+  iORM.ConnectionInfo.Interfaces,
+  iORM.DB.ConnectionDef.Interfaces
 
   ;
 
@@ -18,6 +20,7 @@ type
   strict private
     FSQLDialect: TioSQLDialect;
   protected
+    function BuildConnectionInfo: IioConnectionInfo; override;
     function GetConnectionDef: IIoConnectionDef; override;
     procedure InitConnectionDef; override;
   public
@@ -38,9 +41,9 @@ type
     property Password;
     property Persistent;
     property Pooled;
-    property Port;
+    property Port default 3050;
     property Protocol;
-    property QuotedIdentifiers;
+    property QuotedIdentifiers default True;
     property Server;
     property SQLDialect: TioSQLDialect read FSQLDialect write FSQLDialect;
     property UserName;
@@ -54,13 +57,48 @@ implementation
 uses
   System.IOUtils,
   System.SysUtils,
-  iORM.DB.ConnectionContainer,
+
   iORM,
-  iORM.DBBuilder.Factory
+  iORM.Strategy.DB,
+  iORM.ConnectionContainer,
+  iORM.DB.Types,
+  iORM.DB.ConnectionInfo,
+  iORM.DB.Firebird.SqlDataConverter,
+  iORM.DBBuilder.Factory,
+  iORM.DBBuilder.SqlGenerator.Firebird,
+  iORM.DBBuilder.Strategy.WithAlterTable,
+  iORM.DB.Firebird.SqlGenerator
 
   ;
 
 { TioFirebirdConnectionDef }
+
+function TioFirebirdConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+var
+  LConnectionInfo: TioDBConnectionInfo;
+begin
+  LConnectionInfo := TioDBConnectionInfo.Create(
+    ConnectionName,
+    Persistent,
+    TioStrategyDB,
+    TioSqlDataConverterFirebird.Create(QuotedIdentifiers, False, True, CharSet, Collation),
+    TioDBBuilderStrategyWithAlter,
+    TioSqlGeneratorFirebird,
+    TioDBBuilderSqlGenFirebird
+  );
+
+  LConnectionInfo.CharSet := CharSet;
+  LConnectionInfo.Collation := Collation;
+  LConnectionInfo.UserName := UserName;
+  LConnectionInfo.Password := Password;
+  LConnectionInfo.KeyGenerationTime := kgtBeforeInsert;
+  LConnectionInfo.NativeDateTime := True;
+  LConnectionInfo.NativeBoolean := False;
+  LConnectionInfo.QuotedIdentifiers := QuotedIdentifiers;
+  LConnectionInfo.Params := ConnectionDef.Params;
+
+  Result := LConnectionInfo;
+end;
 
 constructor TioFirebirdConnectionDef.Create(AOwner: TComponent);
 begin
@@ -78,13 +116,30 @@ end;
 
 function TioFirebirdConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
-  Result := TioConnectionManager.NewFirebirdConnectionDef(Server, GetFullPathDatabase, UserName, Password, CharSet,
-    AsDefault, Persistent, Pooled, Name);
+//  Result := TioConnectionManager.NewFirebirdConnectionDef(Server, GetFullPathDatabase, UserName, Password, CharSet,
+//    AsDefault, Persistent, Pooled, Name);
+  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
 end;
 
 procedure TioFirebirdConnectionDef.InitConnectionDef;
+var
+  LFullDBName: string;
 begin
+  // Connection def was created in ancestor method
   inherited;
+
+  ConnectionDef.Params.DriverID := 'FB';
+  ConnectionDef.Params.Values['Server'] := Server;
+
+  LFullDBName := GetFullPathDatabase;
+  ConnectionDef.Params.Database := LFullDBName;
+
+  ConnectionDef.Params.UserName := UserName;
+  ConnectionDef.Params.Password := Password;
+  ConnectionDef.Params.Values['Protocol'] := 'TCPIP';
+
+  if CharSet <> '' then
+    ConnectionDef.Params.Values['CharacterSet'] := CharSet;
 
   // OSAuthent
   case OSAuthent of

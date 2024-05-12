@@ -31,42 +31,29 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.ConnectionContainer;
+unit iORM.ConnectionContainer;
 
 interface
 
 uses
-{$IFDEF MSWINDOWS}
-  FireDAC.Moni.Base,
-  FireDAC.Moni.RemoteClient,
-  FireDAC.Moni.FlatFile,
-{$ENDIF}
   System.Generics.Collections,
+  System.SysUtils,
   FireDAC.Comp.Client,
   iORM.DB.Interfaces,
-  iORM.CommonTypes, System.SysUtils;
+  iORM.CommonTypes,
+  iORM.DB.ConnectionDef,
+  iORM.Connection.Interfaces,
+  iORM.ConnectionInfo.Interfaces,
+  iORM.DB.ConnectionInfo.Interfaces,
+  iORM.Http.ConnectionInfo.Interfaces,
+  iORM.DB.ConnectionDef.Interfaces,
+  {$IFDEF MSWINDOWS}
+  iORM.DB.ConnectionMonitor
+  {$ENDIF}
+
+  ;
 
 type
-{$IFDEF MSWINDOWS}
-  // Il TioConnectionMonitor incapsula la funzionalità di tracing e monitoring di quanto avviene sulle connessioni
-  TioConnectionMonitorRef = class of TioConnectionMonitor;
-
-  TioConnectionMonitor = class
-  private
-    class var FMoniRemoteClientLink: TFDMoniRemoteClientLink; // Not to use directly (use function "RemoteClientLink"
-    class var FMoniFlatFileClientLink: TFDMoniFlatFileClientLink; // Not to use directly (use function "RemoteFlatFileLink"
-    class var FMode: TioMonitorMode;
-    class function GetMode: TioMonitorMode; static;
-    class procedure SetMode(const Value: TioMonitorMode); static;
-  protected
-    class procedure FreeFDMoniClientLinks;
-  public
-    class function RemoteClientLink: TFDMoniRemoteClientLink;
-    class function RemoteFlatFileLink: TFDMoniFlatFileClientLink;
-    class property Mode: TioMonitorMode read GetMode write SetMode;
-  end;
-{$ENDIF}
-
   // IL connection manager ha il compito di mantenere i parametri delle connessioni impostate all'avvio
   // dell'applicazione per una loro successiva istanziazione e di gestione del connection pooling
   // se richiesto.
@@ -114,26 +101,24 @@ type
     // NB: Questo container in realtà contiene solo il tipo di DB (cdtFirebird, cdtSQLite ecc.ecc.) in modo da poter fare dei confronti veloci nelle factory e per non dipendere direttamente dal DriverID delle connectionDef di FireDAC
     class var FShowWaitProc: TProc;
     class var FHideWaitProc: TProc;
-    class function NewCustomConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
     class function CheckConnectionName(AConnectionName: String): String;
-    class procedure _Lock;
-    class procedure _Unlock;
   protected
     class procedure CreateInternalContainer;
     class procedure FreeInternalContainer;
   public
-    class function NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
-      const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-    class function NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-{$IFNDEF ioDelphiProfessional}
-    class function NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
-      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-{$ENDIF}
-    class function NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-    class procedure NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
-      const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
+    class function NewConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
+//    class function NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
+//      const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//    class function NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
+//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//{$IFNDEF ioDelphiProfessional}
+//    class function NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
+//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//{$ENDIF}
+//    class function NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
+//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//    class procedure NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
+//      const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
     class function GetCurrentConnectionDef: IIoConnectionDef;
     class function GetConnectionDefByName(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
     class function IsEmptyConnectionName(const AConnectionName: String): Boolean;
@@ -147,6 +132,7 @@ type
     class procedure SetShowHideWaitProc(const AShowWaitProc: TProc; const AHideWaitProc: TProc);
     class procedure ShowWaitProc;
     class procedure HideWaitProc;
+    class procedure RegisterConnectionDef(const AConnectionName: string; const AConnectionInfo: IioConnectionInfo);
     // Use
     class procedure UseConnection(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
     class procedure UseUser(AUserID: Integer; AUserName: String = ''); overload;
@@ -158,6 +144,8 @@ type
 {$IFDEF MSWINDOWS}
     class function Monitor: TioConnectionMonitorRef;
 {$ENDIF}
+    class procedure _Lock;
+    class procedure _Unlock;
   end;
 
   // Il ConnectionContainer contiene le connessioni attive in un dato momento, cioè quelle
@@ -194,7 +182,7 @@ type
 implementation
 
 uses
-  System.Classes, iORM.Exceptions, iORM.Utilities, iORM.DB.Factory;
+  System.Classes, iORM.Exceptions, iORM.Utilities, iORM.DB.Factory, iORM.DB.Connection.Interfaces;
 
 { TioConnectionContainer }
 
@@ -238,8 +226,9 @@ begin
     // che sono state preparate ela query che mantiene un riferimento alla connessione al suo interno; in pratica
     // questo causava molti memory leaks perchè questi oggetti rimanevano in vita perenne in quanto si sostenevano
     // a vicenda e rendevano inefficace il Reference Count
+    // Completare Carlo
     if AConnection.IsDBConnection then
-      AConnection.AsDBConnection.QueryContainer.CleanQueryConnectionsRef;
+      (AConnection as IioConnectionDB).CleanQueryConnectionsRef;
     // RImuove la connessione causandone anche la distruzione perchè a questo punto non c'è
     // più alcun riferimento ad essa.
     FContainer.Remove(Self.ConnectionNameToContainerKey(AConnection.GetConnectionInfo.ConnectionName));
@@ -301,8 +290,9 @@ begin
   else
     raise EioException.Create(Self.ClassName + ': ConnectionInfo (TioConnectionInfo) for "' + Result + '" not found!');
   // if the connection is of type then also check if it is present in the FireDAC's ConnectionDefs
-  if (LConnectionInfo.ConnectionType <> TioConnectionType.ctHTML) and not Assigned(FDManager.ConnectionDefs.FindConnectionDef(Result)) then
-    raise EioException.Create(Self.ClassName + ': Connection params definition "' + Result + '" not found!');
+  // Completare Carlo
+//  if (LConnectionInfo.ConnectionType <> TioConnectionType.ctHTML) and not Assigned(FDManager.ConnectionDefs.FindConnectionDef(Result)) then
+//    raise EioException.Create(Self.ClassName + ': Connection params definition "' + Result + '" not found!');
 end;
 
 class procedure TioConnectionManager.CreateInternalContainer;
@@ -513,120 +503,143 @@ begin
 end;
 {$ENDIF}
 
-class function TioConnectionManager.NewCustomConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
-begin
-  // Create the ConnectionDef object and set his name
-  // NB: The name of the connectionDef should never be changed after
-  Result := FDManager.ConnectionDefs.FindConnectionDef(AConnectionName);
-  if not Assigned(Result) then
-    Result := FDManager.ConnectionDefs.AddConnectionDef;
-  Result.Name := AConnectionName;
-  Result.Params.Pooled := APooled;
-  // If the AsDefault param is True or this is the first ConnectionDef of the application
-  // then set it as default
-  if AAsDefault or (FCurrentConnectionInfo.CurrentConnectionName = '') then
-    FCurrentConnectionInfo.CurrentConnectionName := AConnectionName;
-end;
-
-class function TioConnectionManager.NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+class function TioConnectionManager.NewConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
 begin
   _Lock;
   try
-    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
-    Result.Params.DriverID := 'FB';
-    Result.Params.Values['Server'] := AServer;
-    Result.Params.Database := ADatabase;
-    Result.Params.UserName := AUserName;
-    Result.Params.Password := APassword;
-    Result.Params.Values['Protocol'] := 'TCPIP';
-    if ACharSet <> '' then
-      Result.Params.Values['CharacterSet'] := ACharSet;
-    // Add the connection type to the internal container
-    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctFirebird, APersistent,
-      kgtBeforeInsert));
-  finally
-    _Unlock
-  end;
-end;
-
-class function TioConnectionManager.NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-begin
-  _Lock;
-  try
-    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
-    Result.Params.DriverID := 'MySQL';
-    Result.Params.Values['Server'] := AServer;
-    Result.Params.Database := ADatabase;
-    Result.Params.UserName := AUserName;
-    Result.Params.Password := APassword;
-    if ACharSet <> '' then
-      Result.Params.Values['CharacterSet'] := ACharSet;
-    // Add the connection type to the internal container
-    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctMySQL, APersistent,
-      kgtUndefined));
-  finally
-    _Unlock;
-  end;
-end;
-
-class procedure TioConnectionManager.NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
-  const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
-var
-  LConnectionInfo: TioConnectionInfo;
-begin
-  _Lock;
-  try
+    // Create the ConnectionDef object and set his name
+    // NB: The name of the connectionDef should never be changed after
+    Result := FDManager.ConnectionDefs.FindConnectionDef(AConnectionName);
+    if not Assigned(Result) then
+      Result := FDManager.ConnectionDefs.AddConnectionDef;
+    Result.Name := AConnectionName;
+    Result.Params.Pooled := APooled;
     // If the AsDefault param is True or this is the first ConnectionDef of the application
     // then set it as default
     if AAsDefault or (FCurrentConnectionInfo.CurrentConnectionName = '') then
       FCurrentConnectionInfo.CurrentConnectionName := AConnectionName;
-    // Setup the connection info
-    LConnectionInfo := TioHTTPConnectionInfo.Create(AConnectionName, APersistent, ABaseURL);
-    // Add the connection type to the internal container
-    FConnectionManagerContainer.AddOrSetValue(AConnectionName, LConnectionInfo);
   finally
     _Unlock;
   end;
 end;
 
-class function TioConnectionManager.NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
-  const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//class function TioConnectionManager.NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String;
+//  const AAsDefault: Boolean = True; const APersistent: Boolean = False; const APooled: Boolean = False;
+//  const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//begin
+//  _Lock;
+//  try
+//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
+//    Result.Params.DriverID := 'FB';
+//    Result.Params.Values['Server'] := AServer;
+//    Result.Params.Database := ADatabase;
+//    Result.Params.UserName := AUserName;
+//    Result.Params.Password := APassword;
+//    Result.Params.Values['Protocol'] := 'TCPIP';
+//    if ACharSet <> '' then
+//      Result.Params.Values['CharacterSet'] := ACharSet;
+//    // Add the connection type to the internal container
+////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctFirebird, APersistent,
+////      kgtBeforeInsert, ACharSet, '', False, Result.Params));
+//  finally
+//    _Unlock
+//  end;
+//end;
+
+//class function TioConnectionManager.NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
+//  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//begin
+//  _Lock;
+//  try
+//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
+//    Result.Params.DriverID := 'MySQL';
+//    Result.Params.Values['Server'] := AServer;
+//    Result.Params.Database := ADatabase;
+//    Result.Params.UserName := AUserName;
+//    Result.Params.Password := APassword;
+//    if ACharSet <> '' then
+//      Result.Params.Values['CharacterSet'] := ACharSet;
+//    // Add the connection type to the internal container
+////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctMySQL, APersistent,
+////      kgtUndefined));
+//  finally
+//    _Unlock;
+//  end;
+//end;
+
+// Completare Carlo
+//class procedure TioConnectionManager.NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
+//  const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
+//var
+//  LConnectionInfo: TioConnectionInfo;
+//begin
+//  _Lock;
+//  try
+//    // If the AsDefault param is True or this is the first ConnectionDef of the application
+//    // then set it as default
+//    if AAsDefault or (FCurrentConnectionInfo.CurrentConnectionName = '') then
+//      FCurrentConnectionInfo.CurrentConnectionName := AConnectionName;
+//    // Setup the connection info
+//    LConnectionInfo := TioHTTPConnectionInfo.Create(AConnectionName, APersistent, ABaseURL);
+//    // Add the connection type to the internal container
+//    FConnectionManagerContainer.AddOrSetValue(AConnectionName, LConnectionInfo);
+//  finally
+//    _Unlock;
+//  end;
+//end;
+
+//class function TioConnectionManager.NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
+//  const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//begin
+//  _Lock;
+//  try
+//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
+//    Result.Params.DriverID := 'SQLite';
+//    Result.Params.Database := ADatabase;
+//    Result.Params.Values['FailIfMissing'] := 'False';
+//    // Add the connection type to the internal container
+////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLite, APersistent, kgtAfterInsert));
+//  finally
+//    _Unlock;
+//  end;
+//end;
+
+class procedure TioConnectionManager.RegisterConnectionDef(const AConnectionName: string;
+  const AConnectionInfo: IioConnectionInfo);
 begin
+  if not Assigned(AConnectionInfo) then
+    raise EioException.Create(Self.ClassName, 'RegisterConnectionDef',
+        Format('Connection info not assigned for connection "%s".', [AConnectionName]));
+
   _Lock;
+
   try
-    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
-    Result.Params.DriverID := 'SQLite';
-    Result.Params.Database := ADatabase;
-    Result.Params.Values['FailIfMissing'] := 'False';
-    // Add the connection type to the internal container
-    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLite, APersistent, kgtAfterInsert));
+    FConnectionManagerContainer.AddOrSetValue(AConnectionName, AConnectionInfo);
   finally
-    _Unlock;
+    _UnLock;
   end;
 end;
 
-{$IFNDEF ioDelphiProfessional}
-
-class function TioConnectionManager.NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
-  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-begin
-  _Lock;
-  try
-    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
-    Result.Params.DriverID := 'MSSQL';
-    Result.Params.Values['Server'] := AServer;
-    Result.Params.Database := ADatabase;
-    Result.Params.UserName := AUserName;
-    Result.Params.Password := APassword;
-    // Add the connection type to the internal container
-    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLServer, APersistent, kgtAfterInsert));
-  finally
-    _Unlock;
-  end;
-end;
-{$ENDIF}
+//{$IFNDEF ioDelphiProfessional}
+//
+//class function TioConnectionManager.NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
+//  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
+//begin
+//  _Lock;
+//  try
+//    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
+//    Result.Params.DriverID := 'MSSQL';
+//    Result.Params.Values['Server'] := AServer;
+//    Result.Params.Database := ADatabase;
+//    Result.Params.UserName := AUserName;
+//    Result.Params.Password := APassword;
+//    // Add the connection type to the internal container
+//    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLServer, APersistent, kgtAfterInsert));
+//  finally
+//    _Unlock;
+//  end;
+//end;
+//{$ENDIF}
 
 class procedure TioConnectionManager.UseConnection(AConnectionName: String);
 begin
@@ -662,61 +675,6 @@ begin
   FShowWaitProc := AShowWaitProc;
   FHideWaitProc := AHideWaitProc;
 end;
-
-{ TioConnectionMonitor }
-
-{$IFDEF MSWINDOWS}
-
-class procedure TioConnectionMonitor.FreeFDMoniClientLinks;
-begin
-  // Destroy existing FDMoniClientLinks
-  if Assigned(FMoniRemoteClientLink) then
-    FreeAndNil(FMoniRemoteClientLink);
-  if Assigned(FMoniFlatFileClientLink) then
-    FreeAndNil(FMoniFlatFileClientLink);
-end;
-
-class function TioConnectionMonitor.GetMode: TioMonitorMode;
-begin
-  Result := FMode;
-end;
-
-class function TioConnectionMonitor.RemoteClientLink: TFDMoniRemoteClientLink;
-begin
-  if not Assigned(FMoniRemoteClientLink) then
-    FMoniRemoteClientLink := TFDMoniRemoteClientLink.Create(nil);
-  Result := FMoniRemoteClientLink;
-end;
-
-class function TioConnectionMonitor.RemoteFlatFileLink: TFDMoniFlatFileClientLink;
-begin
-  if not Assigned(FMoniFlatFileClientLink) then
-    FMoniFlatFileClientLink := TFDMoniFlatFileClientLink.Create(nil);
-  Result := FMoniFlatFileClientLink;
-end;
-
-class procedure TioConnectionMonitor.SetMode(const Value: TioMonitorMode);
-begin
-  // Only if the new value is different
-  if Value = FMode then
-    Exit;
-  // Set the value
-  FMode := Value;
-  // Disable tracing for all client link
-  if Assigned(FMoniRemoteClientLink) then
-    FMoniRemoteClientLink.Tracing := False;
-  if Assigned(FMoniFlatFileClientLink) then
-    FMoniFlatFileClientLink.Tracing := False;
-  // Enable the proper client link depending by Mode
-  case FMode of
-    mmRemote:
-      RemoteClientLink.Tracing := True;
-    mmFlatFile:
-      RemoteFlatFileLink.Tracing := True;
-  end;
-end;
-{$ENDIF}
-{ TioInUseConnectionRegister }
 
 { TioCurrentConnectionInfo }
 
@@ -769,8 +727,6 @@ finalization
 
 TioConnectionContainer.FreeInternalContainer;
 TioConnectionManager.FreeInternalContainer;
-{$IFDEF MSWINDOWS}
-TioConnectionMonitor.FreeFDMoniClientLinks;
-{$ENDIF}
+
 
 end.

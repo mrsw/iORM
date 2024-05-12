@@ -36,7 +36,8 @@ unit iORM.DBBuilder.SqlGenerator.Base;
 interface
 
 uses
-  System.Classes, iORM.DBBuilder.Interfaces, iORM.DB.Interfaces, iORM.Attributes, System.Rtti;
+  System.Classes, iORM.DBBuilder.Interfaces, iORM.DB.Interfaces, iORM.Attributes, System.Rtti,
+  iORM.DB.Query.Interfaces;
 
 const
   SCRIPT_SEPARATOR_LENGTH = 79; // Per allineamento con i warnings
@@ -44,8 +45,9 @@ const
   MSG_METHOD_NOT_IMPLEMENTED = 'Method not implemented by this class.';
 
 type
+  TioDBBuilderSqlGeneratorRef = class of TioDBBuilderSqlGenBase;
 
-  TioDBBuilderSqlGenBase = class(TInterfacedObject)
+  TioDBBuilderSqlGenBase = class(TInterfacedObject, IioDBBuilderSqlGenerator)
   private
     FFSchema: IioDBBuilderSchema;
     FIndentationLevel: Byte;
@@ -104,17 +106,52 @@ type
       : String; virtual;
     function BuildIndexFieldList(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex; const AIndexName: String;
       const AWithIndexOrientation: Boolean): String; virtual;
+    function BuildQuotedIdentifier(const AName: string): string;
     function TranslateFKAction(const AForeignKey: IioDBBuilderSchemaFK; const AFKAction: TioFKAction): String;
   public
     constructor Create(const ASchema: IioDBBuilderSchema); virtual;
     procedure ScriptBegin; virtual;
     procedure ScriptEnd; virtual;
+
+    // Database related methods
+    function DatabaseExists: boolean; virtual; abstract;
+    procedure CreateDatabase; virtual; abstract;
+    // Tables related methods
+    function TableExists(const ATable: IioDBBuilderSchemaTable): boolean; virtual; abstract;
+    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable); virtual; abstract;
+    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable); virtual; abstract;
+    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable); virtual; abstract;
+    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable); virtual; abstract;
+    // Fields related methods
+    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; virtual; abstract;
+    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; virtual; abstract;
+    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); virtual; abstract;
+    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); virtual; abstract;
+    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); virtual; abstract;
+    // PrimaryKey & other indexes
+    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable); virtual; abstract;
+    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex); virtual; abstract;
+    procedure DropAllIndexes; virtual; abstract;
+    // Foreign keys
+    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK); virtual; abstract;
+    procedure DropAllForeignKeys; virtual; abstract;
+    // Sequences
+    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: boolean); virtual; abstract;
   end;
 
 implementation
 
 uses
-  iORM.DB.Factory, iORM.DB.ConnectionContainer, System.SysUtils, System.StrUtils, iORM.CommonTypes, iORM.SqlTranslator, iORM.Exceptions;
+  System.SysUtils,
+  System.StrUtils,
+
+  iORM.DB.Factory,
+  iORM.ConnectionContainer,
+  iORM.CommonTypes,
+  iORM.SqlTranslator,
+  iORM.Exceptions
+
+  ;
 
 { TioDBBuilderSqlGenBase }
 
@@ -160,8 +197,8 @@ begin
       Exit('CASCADE');
   else
     AddWarning(Format('Table ''%s'' constraint ''%s'' --> Invalid foreign key action (field %s reference to %s.%s)',
-      [AForeignKey.DependentTableName, AForeignKey.Name, AForeignKey.DependentFieldName, AForeignKey.ReferenceTableName,
-      AForeignKey.ReferenceFieldName]));
+      [AForeignKey.DependentTableName, AForeignKey.Name, BuildQuotedIdentifier(AForeignKey.DependentFieldName), AForeignKey.ReferenceTableName,
+      BuildQuotedIdentifier(AForeignKey.ReferenceFieldName)]));
   end;
 end;
 
@@ -194,7 +231,8 @@ begin
     LFieldList.DelimitedText := AIndex.CommaSepFieldList;
     for LField in LFieldList do
     begin
-      Result := Format('%s%s %s %s', [Result, LComma, LField, LIndexOrientation]).Trim;
+      Result := Format('%s%s %s %s', [Result, LComma, IfThen(FSchema.QuotedIdentifiers, LField.QuotedString('"'), LField),
+        LIndexOrientation]).Trim;
       LComma := ', ';
     end;
   finally
@@ -257,12 +295,17 @@ begin
     Exit('');
 end;
 
+function TioDBBuilderSqlGenBase.BuildQuotedIdentifier(const AName: string): string;
+begin
+  Result := IfThen(FSchema.QuotedIdentifiers, AName.QuotedString('"'), AName);
+end;
+
 procedure TioDBBuilderSqlGenBase.WarningNewValueLessThanTheOldOne(const AValueName: String; const AOldValue, ANewValue: Integer;
   const AField: IioDBBuilderSchemaField; const ATable: IioDBBuilderSchemaTable);
 begin
   if ANewValue < AOldValue then
     AddWarning(Format('Table ''%s'' field ''%s'' --> The new %s cannot be less than the old one (old = %d, new = %d)',
-      [ATable.TableName, AField.FieldName, AValueName, AOldValue, ANewValue]));
+      [ATable.TableName, BuildQuotedIdentifier(AField.FieldName), AValueName, AOldValue, ANewValue]));
 end;
 
 procedure TioDBBuilderSqlGenBase.WarningNotNullCannotBeChanged(const AOldFieldNotNull: Boolean; const AField: IioDBBuilderSchemaField;
@@ -270,7 +313,7 @@ procedure TioDBBuilderSqlGenBase.WarningNotNullCannotBeChanged(const AOldFieldNo
 begin
   if AField.FieldNotNull <> AOldFieldNotNull then
     AddWarning(Format('Table ''%s'' field ''%s'' --> The not null setting cannot be changed automatically',
-      [ATable.TableName, AField.FieldName]));
+      [ATable.TableName, BuildQuotedIdentifier(AField.FieldName)]));
 end;
 
 procedure TioDBBuilderSqlGenBase.WarningNullBecomesNotNull(const AOldFieldNotNull: Boolean; const AField: IioDBBuilderSchemaField;
@@ -279,7 +322,7 @@ begin
   if AField.FieldNotNull and (not AOldFieldNotNull) and (not AField.FieldDefaultExists) then
     AddWarning
       (Format('Table ''%s'' field ''%s'' --> The not null setting is changed from false to true and a default value has not been specified',
-      [ATable.TableName, AField.FieldName]));
+      [ATable.TableName, BuildQuotedIdentifier(AField.FieldName)]));
 end;
 
 procedure TioDBBuilderSqlGenBase.WarningTypeAffinity(const AOldFieldType, ANewFieldType: String; const AField: IioDBBuilderSchemaField;
@@ -289,8 +332,8 @@ var
 begin
   LRequiredConversion := Format('[%s->%s]', [AOldFieldType, ANewFieldType]);
   if ContainsText(AInvalidTypeConversions, LRequiredConversion) then
-    AddWarning(Format('Table ''%s'' field ''%s'' --> Invalid conversion from ''%s'' to ''%s''', [ATable.TableName, AField.FieldName,
-      AOldFieldType, ANewFieldType]));
+    AddWarning(Format('Table ''%s'' field ''%s'' --> Invalid conversion from ''%s'' to ''%s''', [ATable.TableName,
+      BuildQuotedIdentifier(AField.FieldName), AOldFieldType, ANewFieldType]));
 end;
 
 procedure TioDBBuilderSqlGenBase.WarningValueChanged(const AValueName, AOldValue, ANewValue: String;
@@ -298,7 +341,7 @@ procedure TioDBBuilderSqlGenBase.WarningValueChanged(const AValueName, AOldValue
 begin
   if ANewValue <> AOldValue then
     AddWarning(Format('Table ''%s'' field ''%s'' --> Changing the %s is not allowed (old = ''%s'', new = ''%s'')',
-      [ATable.TableName, AField.FieldName, AValueName, AOldValue, ANewValue]));
+      [ATable.TableName, BuildQuotedIdentifier(AField.FieldName), AValueName, AOldValue, ANewValue]));
 end;
 
 constructor TioDBBuilderSqlGenBase.Create(const ASchema: IioDBBuilderSchema);

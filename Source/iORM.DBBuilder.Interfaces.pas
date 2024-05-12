@@ -129,8 +129,14 @@ type
     function GetStatus: TioDBBuilderStatus;
     procedure SetStatus(const Value: TioDBBuilderStatus);
     function GetCollation: String;
+    function GetNativeBoolean: boolean;
+    function GetNativeDateTime: boolean;
     function GetQuotedIdentifiers: boolean;
+    function GetForceAlterSchemaTables: boolean;
     property Collation: string read GetCollation;
+    property ForceAlterSchemaTables: boolean read GetForceAlterSchemaTables;
+    property NativeDateTime: boolean read GetNativeDateTime;
+    property NativeBoolean: boolean read GetNativeBoolean;
     property QuotedIdentifiers: boolean read GetQuotedIdentifiers;
     property Status: TioDBBuilderStatus read GetStatus write SetStatus;
   end;
@@ -197,6 +203,7 @@ type
     function Warnings: TStrings;
     procedure CreateOrAlterDB(const AForce: Boolean = False);
   end;
+
 
 implementation
 

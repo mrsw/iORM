@@ -52,14 +52,23 @@ type
     FStatus: TioDBBuilderStatus;
     FTables: TioDBBuilderSchemaTables;
     FWarnings: TStrings;
+    FNativeDateTime: Boolean;
+    FNativeBoolean: Boolean;
+    FForceAlterSchemaTables: boolean;
     // DBExists
     function GetStatus: TioDBBuilderStatus;
     procedure SetStatus(const AValue: TioDBBuilderStatus);
     function GetCollation: string;
     function GetQuotedIdentifiers: boolean;
+    function GetNativeBoolean: boolean;
+    function GetNativeDateTime: boolean;
+    function GetForceAlterSchemaTables: boolean;
   protected
     property Collation: string read GetCollation;
+    property ForceAlterSchemaTables: boolean read GetForceAlterSchemaTables;
     property QuotedIdentifiers: boolean read GetQuotedIdentifiers;
+    property NativeDateTime: boolean read GetNativeDateTime;
+    property NativeBoolean: boolean read GetNativeBoolean;
   public
     constructor Create(const AConnectionDefName: String; const AIndexesEnabled, AForeignKeysEnabled: Boolean);
     destructor Destroy; override;
@@ -83,7 +92,16 @@ type
 implementation
 
 uses
-  iORM.DBBuilder.Factory, iORM.Exceptions, System.SysUtils, iORM.DB.ConnectionContainer, iORM.DB.Factory, iORM.DB.Interfaces;
+  System.SysUtils,
+
+  iORM.DBBuilder.Factory,
+  iORM.Exceptions,
+  iORM.ConnectionContainer,
+  iORM.DB.Factory,
+  iORM.DB.Interfaces,
+  iORM.DB.ConnectionInfo.Interfaces
+
+  ;
 
 { TioDBBuilderSchema }
 
@@ -94,7 +112,7 @@ end;
 
 constructor TioDBBuilderSchema.Create(const AConnectionDefName: String; const AIndexesEnabled, AForeignKeysEnabled: Boolean);
 var
-  LConnectionDef: IioConnectionDef;
+  LConnectionInfo: IioDBConnectionInfo;
 begin
   FScript := TStringList.Create;
   FSequences := TioDBBuilderSchemaSequences.Create;
@@ -106,11 +124,17 @@ begin
   FTables := TioDBBuilderSchemaTables.Create;
 
   // Get database sql related params
-  LConnectionDef := TioConnectionManager.GetConnectionDefByName(FConnectionDefName);
+  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(FConnectionDefName);
 
-  FCharSet := LConnectionDef.Params.Values['Charset'];
-  FCollation := LConnectionDef.Params.Values['Collation'];
-  FQuotedIdentifiers := LConnectionDef.Params.Values['QuotedIdentifiers'].ToBoolean;
+  if not Assigned(LConnectionInfo) then
+    raise EioException.Create(ClassName, 'Create', Format('Connection info not found for "%s" connection definition', [FConnectionDefName]));
+
+  FCharSet := LConnectionInfo.CharSet;
+  FCollation := LConnectionInfo.Collation;
+  FForceAlterSchemaTables := LConnectionInfo.ForceAlterSchemaTables;
+  FQuotedIdentifiers := LConnectionInfo.QuotedIdentifiers;
+  FNativeDateTime := LConnectionInfo.NativeDateTime;
+  FNativeBoolean := LConnectionInfo.NativeBoolean;
 end;
 
 function TioDBBuilderSchema.DatabaseFileName: String;
@@ -156,6 +180,21 @@ end;
 function TioDBBuilderSchema.GetCollation: string;
 begin
   Result := FCollation;
+end;
+
+function TioDBBuilderSchema.GetForceAlterSchemaTables: boolean;
+begin
+  Result := FForceAlterSchemaTables;
+end;
+
+function TioDBBuilderSchema.GetNativeBoolean: boolean;
+begin
+  Result := FNativeBoolean;
+end;
+
+function TioDBBuilderSchema.GetNativeDateTime: boolean;
+begin
+  Result := FNativeDateTime;
 end;
 
 function TioDBBuilderSchema.GetQuotedIdentifiers: boolean;

@@ -49,12 +49,15 @@ type
 implementation
 
 uses
-  iORM.Strategy.DB, iORM.DB.ConnectionContainer, iORM.Strategy.Http;
+  iORM.Strategy.DB,
+  iORM.ConnectionContainer,
+  iORM.Strategy.Http
+
+  ;
 
 { TioStrategyFactory }
 
-class function TioStrategyFactory.ConnectionTypeToStrategy(
-  const AConnectionType: TioConnectionType): TioStrategyRef;
+class function TioStrategyFactory.ConnectionTypeToStrategy(const AConnectionType: TioConnectionType): TioStrategyRef;
 begin
   case AConnectionType of
     TioConnectionType.ctHTML:
@@ -64,8 +67,7 @@ begin
   end;
 end;
 
-class function TioStrategyFactory.GetStrategy(
-  const AConnectionName: String): TioStrategyRef;
+class function TioStrategyFactory.GetStrategy(const AConnectionName: String): TioStrategyRef;
 begin
   Result := TioConnectionManager.GetConnectionInfo(AConnectionName).Strategy;
 end;

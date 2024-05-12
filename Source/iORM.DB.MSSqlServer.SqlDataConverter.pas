@@ -37,17 +37,17 @@ interface
 
 uses
   iORM.DB.Interfaces, iORM.Context.Properties.Interfaces, System.Rtti,
-  iORM.Context.Interfaces, iORM.DB.Firebird.SqlDataConverter;
+  iORM.Context.Interfaces, iORM.DB.SQL.DataConverter.Base;
 
 type
 
   // Classe che si occupa di convertire i dati per la compilazione
   // dell'SQL
-  TioSqlDataConverterMSSqlServer = class(TioSqlDataConverterFirebird) // (TioSqlDataConverter)
+  TioSqlDataConverterMSSqlServer = class(TioSqlDataConverterBase)
   strict protected
   public
-    class function TValueToSql(const AValue: TValue): String; override;
-    class function FieldNameToSqlFieldName(const AFieldName: string): string; override;
+    function TValueToSql(const AValue: TValue): String; override;
+    function FieldNameToSqlFieldName(const AFieldName: string): string; override;
   end;
 
 implementation
@@ -57,16 +57,26 @@ uses
 
 { TioSqlDataConverterMSSqlServer }
 
-class function TioSqlDataConverterMSSqlServer.FieldNameToSqlFieldName(const AFieldName: string): string;
+function TioSqlDataConverterMSSqlServer.FieldNameToSqlFieldName(const AFieldName: string): string;
 begin
   Result := '[' + AFieldName + ']';
 end;
 
-class function TioSqlDataConverterMSSqlServer.TValueToSql(const AValue: TValue): String;
+function TioSqlDataConverterMSSqlServer.TValueToSql(const AValue: TValue): String;
 begin
   // Usa il risultato della classe antenata e ne modifica il risultato solo in
   // caso di DateTime
   Result := inherited TValueToSql(AValue);
+  // If the value is of type TDateTime...
+  if (AValue.TypeInfo.Kind = tkFloat) then
+    if (AValue.TypeInfo = System.TypeInfo(TDate)) then
+      Result := QuotedStr(FormatDateTime('mm/dd/yyyy', AValue.AsExtended))
+    else if (AValue.TypeInfo = System.TypeInfo(TTime)) then
+      Result := QuotedStr(FormatDateTime('hh:nn:ss', AValue.AsExtended))
+    else if (AValue.TypeInfo = System.TypeInfo(TDateTime)) then
+    else if (AValue.TypeInfo = System.TypeInfo(TDateTime)) or (AValue.TypeInfo = System.TypeInfo(TioObjUpdated)) or (AValue.TypeInfo = System.TypeInfo(TioObjCreated)) then
+      Result := QuotedStr(FormatDateTime('mm/dd/yyyy hh:nn:ss', AValue.AsExtended));
+
   // If the value is of type TDateTime...
   if (AValue.TypeInfo.Kind = tkFloat) then
     if (AValue.TypeInfo = System.TypeInfo(TDate)) then

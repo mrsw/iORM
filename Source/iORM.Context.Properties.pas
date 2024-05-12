@@ -334,10 +334,20 @@ type
 implementation
 
 uses
-  iORM.DB.Factory, iORM.Exceptions, System.SysUtils, iORM.SqlTranslator,
-  System.StrUtils, iORM.Utilities,
-  iORM.DB.ConnectionContainer, iORM.DB.Interfaces, iORM.Context.Container,
-  iORM.RttiContext.Factory, iORM.Context.Map.Interfaces;
+  System.StrUtils,
+  System.SysUtils,
+
+  iORM.DB.Factory,
+  iORM.Exceptions,
+  iORM.SqlTranslator,
+  iORM.Utilities,
+  iORM.ConnectionContainer,
+  iORM.DB.Interfaces,
+  iORM.Context.Container,
+  iORM.RttiContext.Factory,
+  iORM.Context.Map.Interfaces
+
+  ;
 
 { TioProperty }
 

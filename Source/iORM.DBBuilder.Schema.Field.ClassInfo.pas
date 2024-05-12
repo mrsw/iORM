@@ -69,6 +69,8 @@ type
 implementation
 
 uses
+  System.SysUtils,
+
   iORM.CommonTypes;
 
 { TioDBBuilderSchemaFieldClassInfo }

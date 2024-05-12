@@ -36,7 +36,7 @@ unit iORM.Http.Factory;
 interface
 
 uses
-  iORM.DB.Interfaces;
+  iORM.Http.Interfaces;
 
 type
 

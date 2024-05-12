@@ -36,13 +36,27 @@ unit iORM.DB.Factory;
 interface
 
 uses
+  System.Classes,
+  System.Rtti,
+
   iORM.Where.SqlItems.Interfaces,
   iORM.ObjectsForge.Interfaces,
   iORM.DB.Interfaces,
-  System.Classes,
-  System.Rtti, iORM.DB.ConnectionContainer, iORM.CommonTypes,
-  iORM.Context.Interfaces, iORM.Context.Properties.Interfaces,
-  iORM.DB.QueryEngine;
+  iORM.ConnectionContainer,
+  iORM.CommonTypes,
+  iORM.Context.Interfaces,
+  iORM.Context.Properties.Interfaces,
+  iORM.DB.QueryEngine,
+  iORM.Connection.Interfaces,
+  iORM.ConnectionInfo.Interfaces,
+  iORM.DB.Query.Interfaces,
+  iORM.DB.QueryContainer.Interfaces,
+  iORM.DB.SQL.Destination.Interfaces,
+  iORM.DB.SQL.Generator.Interfaces,
+  iORM.DB.SQL.DataConverter.Interfaces,
+  iORM.DB.Script.Interfaces
+
+  ;
 
 type
 
@@ -57,7 +71,7 @@ type
     class function CompareOperator: TioCompareOperatorRef;
     class function LogicRelation: TioLogicRelationRef;
     class function SqlGenerator(const AConnectionName: String): TioSqlGeneratorRef;
-    class function SqlDataConverter(const AConnectionName: String): TioSqlDataConverterRef;
+    class function SqlDataConverter(const AConnectionName: String): IioSqlDataConverter;
     class function Connection(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IioConnection;
     class function NewConnection(const AConnectionName: String): IioConnection;
     class function TransactionCollection: IioTransactionCollection;
@@ -80,7 +94,11 @@ uses
 {$IFNDEF ioDelphiProfessional}
   iORM.DB.MSSqlServer.SqlGenerator, iORM.DB.MSSqlServer.SqlDataConverter,
 {$ENDIF}
-  iORM.DB.SQL.Destination, FireDAC.Stan.Intf, iORM.Http.Connection, iORM.DB.Script, iORM.DB.Query.FireDAC;
+{$IFDEF MSWINDOWS}
+  iORM.DB.ConnectionMonitor,
+{$ENDIF}
+  iORM.DB.SQL.Destination, FireDAC.Stan.Intf, iORM.Http.Connection, iORM.DB.FireDAC.Script, iORM.DB.FireDAC.Query,
+  iORM.DB.ConnectionInfo.Interfaces, iORM.DB.Connection.Interfaces, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces;
 
 { TioDbBuilder }
 
@@ -193,10 +211,10 @@ begin
     raise EioException.Create(ClassName, 'Query', 'Operation not allowed by this type of connection.');
   // If the query is already present in the QueryContainer of the connection then get it and return...
   // ...else create a new query and insert it in the QueryContainer of the connection
-  if not LConnection.AsDBConnection.QueryContainer.TryGetQuery(AQueryIdentity, Result) then
+  if not (LConnection as IioQueryContainer).TryGetQuery(AQueryIdentity, Result) then
   begin
-    Result := TioFDQuery.Create(LConnection.AsDBConnection);
-    Result.Connection.QueryContainer.AddQuery(AQueryIdentity, Result);
+    Result := TioFDQuery.Create(LConnection as IioConnectionDB);
+    (Result.Connection as IioQueryContainer).AddQuery(AQueryIdentity, Result);
   end;
 
 end;
@@ -211,23 +229,29 @@ begin
   if not LConnection.IsDBConnection then
     raise EioException.Create(Self.ClassName, 'Script' + 'Operation not allowed by this type of connection');
   // Create the script component instance
-  Result := TioScript.Create(LConnection, AScript);
+  Result := TioFireDACScript.Create(LConnection, AScript);
 end;
 
-class function TioDbFactory.SqlDataConverter(const AConnectionName: String): TioSqlDataConverterRef;
+class function TioDbFactory.SqlDataConverter(const AConnectionName: String): IioSqlDataConverter;
+var
+  LConnectionInfo: IioDBConnectionInfo;
 begin
-  case TioConnectionManager.GetConnectionInfo(AConnectionName).ConnectionType of
-    ctFirebird:
-      Result := TioSqlDataConverterFirebird;
-    ctSQLite:
-      Result := TioSqlDataConverterSqLite;
-{$IFNDEF ioDelphiProfessional}
-    ctSQLServer:
-      Result := TioSqlDataConverterMSSqlServer;
-{$ENDIF}
-  else
-    raise EioException.Create(ClassName + ': Connection type not found (SqlDataConverter).');
-  end;
+  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(AConnectionName);
+
+  Result := LConnectionInfo.SqlDataConverter;
+
+//  case TioConnectionManager.GetConnectionInfo(AConnectionName).ConnectionType of
+//    ctFirebird:
+//      Result := TioSqlDataConverterFirebird;
+//    ctSQLite:
+//      Result := TioSqlDataConverterSqLite;
+//{$IFNDEF ioDelphiProfessional}
+//    ctSQLServer:
+//      Result := TioSqlDataConverterMSSqlServer;
+//{$ENDIF}
+//  else
+//    raise EioException.Create(ClassName + ': Connection type not found (SqlDataConverter).');
+//  end;
 end;
 
 class function TioDbFactory.SQLDestination(const ASQL: TStrings; const AOwns: Boolean): IioSQLDestination;
@@ -241,19 +265,25 @@ begin
 end;
 
 class function TioDbFactory.SqlGenerator(const AConnectionName: String): TioSqlGeneratorRef;
+var
+  LConnectionInfo: IioDBConnectionInfo;
 begin
-  case TioConnectionManager.GetConnectionInfo(AConnectionName).ConnectionType of
-    ctFirebird:
-      Result := TioSqlGeneratorFirebird;
-    ctSQLite:
-      Result := TioSqlGeneratorSqLite;
-{$IFNDEF ioDelphiProfessional}
-    ctSQLServer:
-      Result := TioSqlGeneratorMSSqlServer;
-{$ENDIF}
-  else
-    raise EioException.Create(ClassName + ': Connection type not found (SqlGenerator).');
-  end;
+  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(AConnectionName);
+
+  Result := LConnectionInfo.SQLGenerator;
+
+//  case TioConnectionManager.GetConnectionInfo(AConnectionName).ConnectionType of
+//    ctFirebird:
+//      Result := TioSqlGeneratorFirebird;
+//    ctSQLite:
+//      Result := TioSqlGeneratorSqLite;
+//{$IFNDEF ioDelphiProfessional}
+//    ctSQLServer:
+//      Result := TioSqlGeneratorMSSqlServer;
+//{$ENDIF}
+//  else
+//    raise EioException.Create(ClassName + ': Connection type not found (SqlGenerator).');
+//  end;
 end;
 
 class function TioDbFactory.TransactionCollection: IioTransactionCollection;

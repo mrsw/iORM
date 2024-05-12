@@ -1,0 +1,45 @@
+unit iORM.Http.ConnectionInfo;
+
+interface
+
+uses
+  iORM.ConnectionInfo,
+  iORM.Http.ConnectionInfo.Interfaces,
+  iORM.Strategy.Interfaces
+
+
+  ;
+
+
+type
+  TioHTTPConnectionInfo = class(TioConnectionInfo, IioHTTPConnectionInfo)
+  private
+    FBaseURL: String;
+    function GetBaseURL: string;
+  public
+    constructor Create(const AConnectionName: String; const APersistent: Boolean; ABaseURL: String; const AStrategy: TioStrategyRef); reintroduce;
+
+    property BaseURL: string read GetBaseURL;
+  end;
+
+
+implementation
+
+
+
+{ TioHTTPConnectionInfo }
+
+constructor TioHTTPConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; ABaseURL: String;
+  const AStrategy: TioStrategyRef);
+begin
+  inherited Create(AConnectionName, APersistent, AStrategy);
+
+  FBaseURL := ABaseURL;
+end;
+
+function TioHTTPConnectionInfo.GetBaseURL: string;
+begin
+  Result := FBaseURL;
+end;
+
+end.

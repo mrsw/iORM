@@ -8503,7 +8503,7 @@ object MainForm: TMainForm
     ParentFont = False
   end
   object ButtonOrders: TButton
-    Left = 43
+    Left = 57
     Top = 336
     Width = 165
     Height = 44
@@ -8518,7 +8518,7 @@ object MainForm: TMainForm
     TabOrder = 0
   end
   object ButtonCustomers: TButton
-    Left = 43
+    Left = 57
     Top = 386
     Width = 165
     Height = 44
@@ -8533,7 +8533,7 @@ object MainForm: TMainForm
     TabOrder = 1
   end
   object ButtonPizzas: TButton
-    Left = 43
+    Left = 57
     Top = 436
     Width = 165
     Height = 44
@@ -8548,7 +8548,7 @@ object MainForm: TMainForm
     TabOrder = 2
   end
   object ButtonQuit: TButton
-    Left = 43
+    Left = 57
     Top = 501
     Width = 165
     Height = 32
@@ -8564,18 +8564,6 @@ object MainForm: TMainForm
   end
   object ioVCL1: TioVCL
     Left = 8
-    Top = 272
-  end
-  object SQLiteConn: TioSQLiteConnectionDef
-    AsDefault = True
-    AutoCreateDB.Enabled = True
-    Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'
-    DatabaseStdFolder = sfDocuments
-    Persistent = False
-    Pooled = False
-    QuotedIdentifiers = False
-    OnAfterCreateOrAlterDB = SQLiteConnAfterCreateOrAlterDB
-    Left = 64
     Top = 272
   end
   object ActionList1: TActionList
@@ -8614,5 +8602,35 @@ object MainForm: TMainForm
       ViewContextBy = vcByDefaultViewContextProvider
       VVMTypeAlias = 'LIST'
     end
+  end
+  object SQLiteConn: TioSQLiteConnectionDef
+    AsDefault = False
+    AutoCreateDB.Enabled = True
+    Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'
+    DatabaseStdFolder = sfDocuments
+    Persistent = False
+    Pooled = False
+    OnAfterCreateOrAlterDB = SQLiteConnAfterCreateOrAlterDB
+    Left = 64
+    Top = 272
+  end
+  object FirebirdConn: TioFirebirdConnectionDef
+    AsDefault = True
+    AutoCreateDB.Enabled = True
+    CharSet = 'UTF8'
+    Collation = 'UNICODE_CI_AI'
+    Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.fdb'
+    DatabaseStdFolder = sfDocuments
+    OSAuthent = oaNo
+    Password = 'masterkey'
+    Persistent = False
+    Pooled = False
+    Protocol = pTCPIP
+    Server = 'localhost'
+    SQLDialect = sqlDialect3
+    UserName = 'sysdba'
+    OnAfterCreateOrAlterDB = FirebirdConnAfterCreateOrAlterDB
+    Left = 136
+    Top = 272
   end
 end

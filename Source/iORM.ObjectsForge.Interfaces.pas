@@ -40,7 +40,9 @@ uses
   iORM.Context.Interfaces,
   iORM.DB.Interfaces,
   System.Rtti, iORM.CommonTypes, iORM.DependencyInjection.Implementers,
-  iORM.MVVM.Interfaces;
+  iORM.MVVM.Interfaces,
+  iORM.DB.Query.Interfaces
+  ;
 
 type
   // ClassRef to ObjectMaker

@@ -36,13 +36,26 @@ unit iORM.Where.Interfaces;
 interface
 
 uses
-  iORM.Context.Properties.Interfaces, iORM.Context.Table.Interfaces,
-  iORM.Where.SqlItems.Interfaces, System.Generics.Collections,
-  iORM.Interfaces, iORM.Containers.Interfaces, System.Rtti,
-  iORM.CommonTypes, iORM.Resolver.Interfaces, System.Classes,
-  Data.Bind.ObjectScope, iORM.Where.Destinations,
-  iORM.Context.Map.Interfaces, FireDAC.Comp.Client, System.TypInfo,
+  System.Classes,
+  System.Rtti,
+  System.Generics.Collections,
+  Data.Bind.ObjectScope,
+  System.TypInfo,
+  FireDAC.Comp.Client,
+
+  iORM.Context.Properties.Interfaces,
+  iORM.Context.Table.Interfaces,
+  iORM.Where.SqlItems.Interfaces,
+  iORM.Interfaces,
+  iORM.Containers.Interfaces,
+  iORM.CommonTypes,
+  iORM.Resolver.Interfaces,
+  iORM.Where.Destinations,
+  iORM.Context.Map.Interfaces,
   iORM.StdActions.Interfaces;
+
+
+
 type
 
   IioWhere = interface;

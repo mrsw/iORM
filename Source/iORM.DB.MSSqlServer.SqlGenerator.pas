@@ -38,8 +38,14 @@ interface
 uses
   System.Classes,
   System.SysUtils,
-  iORM.DB.SqLite.SqlGenerator, iORM.DB.Interfaces, iORM.Context.Interfaces,
-  iORM.CommonTypes;
+  iORM.DB.SqLite.SqlGenerator,
+  //iORM.DB.Interfaces,
+  iORM.DB.SQL.Generator.Interfaces,
+  iORM.Context.Interfaces,
+  iORM.CommonTypes,
+  iORM.DB.Query.Interfaces
+
+  ;
 
 type
 

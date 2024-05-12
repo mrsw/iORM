@@ -62,14 +62,15 @@ type
 implementation
 
 uses
+  System.SysUtils,
   iORM.DBBuilder.Schema, iORM.DBBuilder.Schema.Table, iORM.DBBuilder.Schema.Field, iORM.DBBuilder.Schema.FK,
-  iORM.DBBuilder.Schema.Builder, iORM.DB.ConnectionContainer, iORM.DB.Interfaces, iORM.DBBuilder.SqlGenerator.Firebird,
+  iORM.DBBuilder.Schema.Builder, iORM.ConnectionContainer, iORM.DB.Interfaces, iORM.DBBuilder.SqlGenerator.Firebird,
   iORM.DBBuilder.SqlGenerator.SqLite, iORM.DBBuilder.Strategy.WithoutAlterTable,
   iORM.DBBuilder.Strategy.WithAlterTable, iORM.Exceptions, iORM.DBBuilder.DBAnalyzer, iORM.DBBuilder.Engine,
 {$IFNDEF ioDelphiProfessional}
   iORM.DBBuilder.SqlGenerator.MSSqlServer,
 {$ENDIF}
-  iORM.DBBuilder.Schema.Field.ClassInfo;
+  iORM.DBBuilder.Schema.Field.ClassInfo, iORM.DB.ConnectionInfo.Interfaces;
 
 
 
@@ -127,32 +128,55 @@ begin
 end;
 
 class function TioDBBuilderFactory.NewSqlGenerator(const ASchema: IioDBBuilderSchema): IioDBBuilderSqlGenerator;
+var
+  LConnectionInfo: IioDBConnectionInfo;
 begin
-  case TioConnectionManager.GetConnectionInfo(ASchema.ConnectionDefName).ConnectionType of
-    ctFirebird:
-      Result := TioDBBuilderSqlGenFirebird.Create(ASchema);
-    ctSQLite:
-      Result := TioDBBuilderSqlGenSQLite.Create(ASchema);
-{$IFNDEF ioDelphiProfessional}
-    ctSQLServer:
-      Result := TioDBBuilderSqlGenMSSqlServer.Create(ASchema);
-{$ENDIF}
-  else
-    raise EioException.Create(ClassName, 'NewSqlGenerator', 'Connection type not found');
-  end;
+  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(ASchema.ConnectionDefName);
+
+  { TODO -oCarlo Marona : Add check assignd connection info }
+  if not Assigned(LConnectionInfo) then
+    raise EioException.Create(ClassName, 'Create', Format('Connection info not found for "%s" connection definition',
+      [ASchema.ConnectionDefName]));
+
+  Result := LConnectionInfo.DBBuilderSqlGenerator.Create(ASchema);
+
+  { TODO -oCarlo Marona : Verificare }
+//  case TioConnectionManager.GetConnectionInfo(ASchema.ConnectionDefName).ConnectionType of
+//    ctFirebird:
+//      Result := TioDBBuilderSqlGenFirebird.Create(ASchema);
+//    ctSQLite:
+//      Result := TioDBBuilderSqlGenSQLite.Create(ASchema);
+//{$IFNDEF ioDelphiProfessional}
+//    ctSQLServer:
+//      Result := TioDBBuilderSqlGenMSSqlServer.Create(ASchema);
+//{$ENDIF}
+//  else
+//    raise EioException.Create(ClassName, 'NewSqlGenerator', 'Connection type not found');
+//  end;
 end;
 
 class function TioDBBuilderFactory.NewStrategy(const ASchema: IioDBBuilderSchema; const ASqlGenerator: IioDBBuilderSqlGenerator)
   : IioDBBuilderStrategy;
+var
+  LConnectionInfo: IioDBConnectionInfo;
 begin
-  case TioConnectionManager.GetConnectionInfo(ASchema.ConnectionDefName).ConnectionType of
-    ctFirebird {$IFNDEF ioDelphiProfessional}, ctSQLServer {$ENDIF}:
-      Result := TioDBBuilderStrategyWithAlter.Create(ASchema, ASqlGenerator);
-    ctSQLite:
-      Result := TioDBBuilderStrategyWithoutAlter.Create(ASchema, ASqlGenerator);
-  else
-    raise EioException.Create(ClassName, 'NewStrategy', 'Connection type not found');
-  end;
+  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(ASchema.ConnectionDefName);
+
+  if not Assigned(LConnectionInfo) then
+    raise EioException.Create(ClassName, 'Create', Format('Connection info not found for "%s" connection definition',
+      [ASchema.ConnectionDefName]));
+
+  Result := LConnectionInfo.DBBuilderStrategy.Create(ASchema, ASqlGenerator);
+
+  { TODO -oCarlo Marona : Verificare }
+//  case TioConnectionManager.GetConnectionInfo(ASchema.ConnectionDefName).ConnectionType of
+//    ctFirebird {$IFNDEF ioDelphiProfessional}, ctSQLServer {$ENDIF}:
+//      Result := TioDBBuilderStrategyWithAlter.Create(ASchema, ASqlGenerator);
+//    ctSQLite:
+//      Result := TioDBBuilderStrategyWithoutAlter.Create(ASchema, ASqlGenerator);
+//  else
+//    raise EioException.Create(ClassName, 'NewStrategy', 'Connection type not found');
+//  end;
 end;
 
 end.

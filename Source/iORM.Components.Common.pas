@@ -49,7 +49,7 @@ type
 implementation
 
 uses
-  iORM.DB.ConnectionDef, System.SysUtils, iORM.MVVM.ViewModelBridge;
+  iORM.DB.ConnectionDef, System.SysUtils, iORM.MVVM.ViewModelBridge, iORM.ConnectionDef;
 
 { TioComponentsCommon }
 

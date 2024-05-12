@@ -44,7 +44,7 @@ const
 
 type
 
-  TioDBBuilderSqlGenSQLite = class(TioDBBuilderSqlGenBase, IioDBBuilderSqlGenerator)
+  TioDBBuilderSqlGenSQLite = class(TioDBBuilderSqlGenBase)
   private
     procedure CopyDataFromOldToNewTables;
     procedure CopyDataFromOldToNewTable(const ATable: IioDBBuilderSchemaTable);
@@ -56,36 +56,36 @@ type
     procedure ScriptBegin; override;
     procedure ScriptEnd; override;
     // Database related methods
-    function DatabaseExists: Boolean;
-    procedure CreateDatabase;
+    function DatabaseExists: Boolean; override;
+    procedure CreateDatabase; override;
     // Tables related methods
-    function TableExists(const ATable: IioDBBuilderSchemaTable): Boolean;
-    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable);
-    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable);
-    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable);
-    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable);
+    function TableExists(const ATable: IioDBBuilderSchemaTable): Boolean; override;
+    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable); override;
     // Fields related methods
-    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean;
-    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean;
-    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
-    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); // Not implented
-    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); // Not implented
+    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean; override;
+    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean; override;
+    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;
+    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;// Not implented
+    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;// Not implented
     // PrimaryKey & other indexes
-    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable); // Not implented
-    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex);
-    procedure DropAllIndexes;
+    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable); override;// Not implented
+    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex); override;
+    procedure DropAllIndexes; override;
     // Foreign keys
-    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK);
-    procedure DropAllForeignKeys;
+    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK); override;
+    procedure DropAllForeignKeys; override;
     // Sequences
-    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: Boolean); // Not implented
+    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: Boolean); override;// Not implented
   end;
 
 implementation
 
 uses
   System.SysUtils, iORM.DB.Interfaces, iORM.Context.Properties.Interfaces, iORM.Exceptions, System.StrUtils, iORM.CommonTypes,
-  System.Classes, iORM.SqlTranslator;
+  System.Classes, iORM.SqlTranslator, iORM.DB.Query.Interfaces;
 
 { TioDBBuilderSqlGenSQLite }
 
@@ -181,7 +181,7 @@ var
 begin
   // Extract the default value if extsts
   LDefault := ExtractFieldDefaultValue(AField);
-  LFieldName := IfThen(FSchema.QuotedIdentifiers, AField.FieldName.QuotedString('"'), AField.FieldName);
+  LFieldName := BuildQuotedIdentifier(AField.FieldName);
   // If primary key...
   if AField.PrimaryKey then
     Exit(Format('%s INTEGER %s PRIMARY KEY NOT NULL', [LFieldName, LDefault])); // Add AUTOINCREMENT keyword???
@@ -241,7 +241,7 @@ begin
   begin
     if LField.Status = stCreate then
       Continue;
-    ScriptAdd(Format('%s%s', [LComma, IfThen(FSchema.QuotedIdentifiers, LField.FieldName.QuotedString('"'), LField.FieldName)]));
+    ScriptAdd(Format('%s%s', [LComma, BuildQuotedIdentifier(LField.FieldName)]));
     LComma := ',';
   end;
   // Select from
@@ -252,7 +252,7 @@ begin
   begin
     if LField.Status = stCreate then
       Continue;
-    ScriptAdd(Format('%s%s', [LComma, IfThen(FSchema.QuotedIdentifiers, LField.FieldName.QuotedString('"'), LField.FieldName)]));
+    ScriptAdd(Format('%s%s', [LComma, BuildQuotedIdentifier(LField.FieldName)]));
     LComma := ',';
   end;
   ScriptAdd(Format('FROM %s', [Table2OldTableName(ATable)]));
@@ -329,10 +329,11 @@ end;
 
 procedure TioDBBuilderSqlGenSQLite.AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK);
 begin
-  ScriptAdd(Format(',CONSTRAINT "%s"', [AForeignKey.Name]));
+  ScriptAdd(Format(',CONSTRAINT %s', [BuildQuotedIdentifier(AForeignKey.Name)]));
   IncIndentationLevel;
-  ScriptAdd(Format('FOREIGN KEY ("%s")', [AForeignKey.DependentFieldName]));
-  ScriptAdd(Format('REFERENCES  "%s" ("%s")', [AForeignKey.ReferenceTableName, AForeignKey.ReferenceFieldName]));
+  ScriptAdd(Format('FOREIGN KEY (%s)', [BuildQuotedIdentifier(AForeignKey.DependentFieldName)]));
+  ScriptAdd(Format('REFERENCES  %s (%s)', [BuildQuotedIdentifier(AForeignKey.ReferenceTableName),
+    BuildQuotedIdentifier(AForeignKey.ReferenceFieldName)]));
   if AForeignKey.OnUpdateAction > fkUnspecified then
     ScriptAdd(Format('ON UPDATE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnUpdateAction)]));
   if AForeignKey.OnDeleteAction > fkUnspecified then

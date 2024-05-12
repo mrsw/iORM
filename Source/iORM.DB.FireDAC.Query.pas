@@ -31,14 +31,14 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.Query.FireDAC;
+unit iORM.DB.FireDAC.Query;
 
 interface
 
 uses
   FireDAC.Comp.Client, iORM.Context.Properties.Interfaces,
   FireDAC.Stan.Param, iORM.Context.Interfaces, System.Rtti, iORM.DB.Interfaces,
-  System.Classes, Data.DB;
+  System.Classes, Data.DB, iORM.DB.Query.Interfaces, iORM.DB.Connection.Interfaces, iORM.DB.ConnectionInfo.Interfaces;
 
 type
 
@@ -67,6 +67,7 @@ type
     function IsSqlEmpty: Boolean;
     function IsActive: Boolean;
     function ExecSQL: integer;
+    procedure FetchAll;
     function Fields: TioFields;
     procedure FillQueryWhereParams(const AContext: IioContext);
     function CreateBlobStream(const AProperty: IioProperty; const Mode: TBlobStreamMode): TStream;
@@ -96,6 +97,7 @@ type
     procedure WhereParamObjID_SetValue(const AContext: IioContext);
     procedure WhereParamObjVersion_SetValue(const AContext: IioContext);
 
+    { TODO -oCarlo : Commented by Carlo }
     property Connection: IioConnectionDB read GetConnection;
     property SQL: TStrings read GetSQL;
   end;
@@ -103,11 +105,24 @@ type
 implementation
 
 uses
-  iORM.Attributes, iORM.DB.Factory, iORM.Interfaces,
-  iORM.Where.SqlItems.Interfaces, System.SysUtils, iORM.DuckTyped.Interfaces,
-  iORM.Exceptions, iORM.DuckTyped.Factory, System.JSON, iORM.Utilities,
-  iORM.ObjectsForge.Factory, DJSON, iORM.DependencyInjection, iORM,
-  iORM.DB.ConnectionContainer;
+  System.SysUtils,
+//  System.JSON,
+
+  DJSON,
+  iORM,
+  iORM.Attributes,
+  iORM.DB.Factory,
+  iORM.Interfaces,
+  iORM.Where.SqlItems.Interfaces,
+  iORM.DuckTyped.Interfaces,
+  iORM.Exceptions,
+  iORM.DuckTyped.Factory,
+  iORM.Utilities,
+//  iORM.ObjectsForge.Factory,
+  iORM.DependencyInjection,
+  iORM.ConnectionContainer
+
+  ;
 
 { TioFDQuery }
 
@@ -133,7 +148,9 @@ begin
   FSqlQuery := TFDQuery.Create(nil);
   FSqlConnection := AConnection; // For reference counting
   if Assigned(AConnection) and AConnection.IsDBConnection then
-    FSqlQuery.Connection := AConnection.AsDBConnection.GetConnection;
+    FSqlQuery.Connection := (AConnection as IioConnectionDB).GetConnection
+  else
+    raise EioException.Create(ClassName, 'Create', '"AConnection" parameter must be a DB connection type');
 end;
 
 function TioFDQuery.CreateBlobStream(const AProperty: IioProperty; const Mode: TBlobStreamMode): TStream;
@@ -171,6 +188,12 @@ begin
   end
   else
     Result := AContext.Map.GetClassName;
+end;
+
+procedure TioFDQuery.FetchAll;
+begin
+  FSqlQuery.FetchOptions.Unidirectional := False;
+  FSqlQuery.FetchAll;
 end;
 
 function TioFDQuery.Fields: TioFields;
@@ -372,7 +395,7 @@ var
 begin
   LProp := AContext.GetProperties.ObjCreatedProperty;
   // NB: SQLite NON supporta nativamente i TDateTime quindi li salvo come numeri reali
-  if FSqlConnection.GetConnectionInfo.ConnectionType = TioConnectionType.ctSQLite then
+  if not (FSqlConnection as IioDBConnectionInfo).NativeDateTime then
     ParamByProp_SetValueAsFloat(LProp, Connection.LastTransactionTimestamp)
   else
     ParamByProp_SetValueAsDateTime(LProp, Connection.LastTransactionTimestamp);
@@ -404,7 +427,7 @@ var
 begin
   LProp := AContext.GetProperties.ObjUpdatedProperty;
   // NB: SQLite NON supporta nativamente i TDateTime quindi li salvo come numeri reali
-  if FSqlConnection.GetConnectionInfo.ConnectionType = TioConnectionType.ctSQLite then
+  if not (FSqlConnection as IioDBConnectionInfo).NativeDateTime then
     ParamByProp_SetValueAsFloat(LProp, Connection.LastTransactionTimestamp)
   else
     ParamByProp_SetValueAsDateTime(LProp, Connection.LastTransactionTimestamp);

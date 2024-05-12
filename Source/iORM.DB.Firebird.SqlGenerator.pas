@@ -37,7 +37,7 @@ interface
 
 uses
   iORM.DB.SqLite.SqlGenerator, iORM.DB.Interfaces,
-  iORM.Context.Interfaces, iORM.CommonTypes;
+  iORM.Context.Interfaces, iORM.CommonTypes, iORM.DB.Query.Interfaces, iORM.DB.SQL.Generator.Interfaces;
 
 type
 
@@ -156,7 +156,6 @@ end;
 
 class procedure TioSqlGeneratorFirebird.GenerateSqlCurrentTimestamp(const AQuery: IioQuery);
 begin
-  inherited;
   AQuery.SQL.Add('SELECT CURRENT_TIMESTAMP FROM RDB$DATABASE');
 end;
 

@@ -37,7 +37,9 @@ interface
 
 uses
   iORM.Strategy.Interfaces, iORM.Where.Interfaces, iORM.DB.Interfaces,
-  FireDAC.Comp.DataSet, iORM.LiveBindings.BSPersistence;
+  FireDAC.Comp.DataSet, iORM.LiveBindings.BSPersistence, iORM.DB.SQL.Destination.Interfaces,
+  iORM.Http.Connection.Interfaces
+  ;
 
 type
 
@@ -47,6 +49,7 @@ type
     // class var FTransactionGUID: String; NB: Hint prevention "symbol declared but never used"
     // class function NewGUIDAsString: String; NB: Hint prevention "symbol declared but never used" (codice presente sotto)
     // class function GetTransactionGUID: String;
+    class function GetHttpConnection(const AConnectionName: string = ''): IioConnectionHttp;
   protected
     // ---------- Begin intercepted methods (StrategyInterceptors) ----------
     class procedure _DoPersistObject(const AObj: TObject; const ARelationPropertyName: String; const ARelationOID: Integer; const ABlindInsert: boolean;
@@ -75,11 +78,25 @@ type
 implementation
 
 uses
-  System.JSON, iORM, System.Classes, iORM.Strategy.DB, iORM.DB.ConnectionContainer,
-  iORM.DB.Factory, System.Generics.Collections, iORM.Utilities,
-  iORM.DuckTyped.Interfaces, iORM.Http.Interfaces, iORM.Http.Factory,
-  iORM.Exceptions, System.SysUtils, FireDAC.Stan.Intf, FireDAC.Stan.StorageJSON,
-  iORM.Context.Container, DJSON;
+  System.JSON,
+  System.Classes,
+  System.Generics.Collections,
+  System.SysUtils,
+  FireDAC.Stan.Intf,
+  FireDAC.Stan.StorageJSON,
+
+  DJSON,
+  iORM,
+  iORM.Strategy.DB,
+  iORM.ConnectionContainer,
+  iORM.DB.Factory,
+  iORM.Utilities,
+  iORM.DuckTyped.Interfaces,
+  iORM.Http.Interfaces,
+  iORM.Http.Factory,
+  iORM.Exceptions,
+  iORM.Context.Container,
+  iORM.Connection.Interfaces;
 
 { TioStrategyHttp }
 
@@ -95,7 +112,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -123,7 +140,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -142,6 +159,22 @@ begin
   end;
 end;
 
+class function TioStrategyHttp.GetHttpConnection(const AConnectionName: string): IioConnectionHttp;
+var
+  LConnection: IioConnection;
+  LHttpConnection: IioConnectionHttp;
+begin
+  Result := nil;
+  // Get the connection, set the request and execute it
+  LConnection := TioDBFactory.Connection(AConnectionName);
+
+  if Supports(LConnection, IioConnectionHttp, LHttpConnection) then
+    Result := LHttpConnection
+    { TODO -oCarlo : Raise expection if connection doesn't supports IioConnectionHttp }
+//  else
+//    raise Exception.Create('Error Message');
+end;
+
 class procedure TioStrategyHttp._DoDeleteList(const AList: TObject);
 var
   LConnection: IioConnectionHttp;
@@ -151,7 +184,7 @@ begin
   if not Assigned(AList) then
     Exit;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -181,7 +214,7 @@ begin
     Exit;
   // Get the connection, set the request and execute it
   LConnectionDefName := TioMapContainer.GetConnectionDefName(AObj.ClassName);
-  LConnection := TioDBFactory.Connection(LConnectionDefName).AsHttpConnection;
+  LConnection := GetHttpConnection(LConnectionDefName);
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -221,7 +254,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -248,7 +281,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -281,7 +314,7 @@ begin
   inherited;
   Result := AObj;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -331,7 +364,7 @@ begin
   if not Assigned(AList) then
     Exit;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -369,7 +402,7 @@ begin
     Exit;
   // Get the connection, set the request and execute it
   LConnectionDefName := TioMapContainer.GetConnectionDefName(AObj.ClassName);
-  LConnection := TioDBFactory.Connection(LConnectionDefName).AsHttpConnection;
+  LConnection := GetHttpConnection(LConnectionDefName);
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -407,7 +440,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection(ASQLDestination.GetConnectionDefName).AsHttpConnection;
+  LConnection := GetHttpConnection(ASQLDestination.GetConnectionDefName);
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not
@@ -438,7 +471,7 @@ var
 begin
   inherited;
   // Get the connection, set the request and execute it
-  LConnection := TioDBFactory.Connection('').AsHttpConnection;
+  LConnection := GetHttpConnection;
   // Start transaction
   // NB: In this strategy (REST) call the Connection.StartTransaction (not the Self.StartTransaction
   // nor io.StartTransaction) because is only for the lifecicle of the connection itself and do not

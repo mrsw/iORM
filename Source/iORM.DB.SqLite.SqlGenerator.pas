@@ -37,7 +37,11 @@ interface
 
 uses
   iORM.Context.Interfaces,
-  iORM.DB.Interfaces, iORM.Context.Table.Interfaces, iORM.CommonTypes;
+  iORM.DB.Interfaces, iORM.Context.Table.Interfaces, iORM.CommonTypes,
+  iORM.DB.SQL.Generator.Interfaces,
+  iORM.DB.Query.Interfaces
+
+  ;
 
 type
 

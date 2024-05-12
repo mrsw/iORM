@@ -31,17 +31,23 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.Script;
+unit iORM.DB.FireDAC.Script;
 
 interface
 
 uses
-  iORM.DB.Interfaces, FireDAC.Comp.Script, System.Classes;
+  System.Classes,
+  FireDAC.Comp.Script,
+
+  iORM.Connection.Interfaces,
+  iORM.DB.Script.Interfaces
+
+  ;
 
 type
 
   // Classe che incapsula una query
-  TioScript = class(TInterfacedObject, IioScript)
+  TioFireDACScript = class(TInterfacedObject, IioScript)
   private
     FConnectionComponent: IioConnection;
     FScriptComponent: TFDScript;
@@ -56,11 +62,12 @@ type
 implementation
 
 uses
-  iORM.Exceptions, FireDAC.Comp.ScriptCommands, System.SysUtils;
+  System.SysUtils, FireDAC.Comp.ScriptCommands,
+  iORM.Exceptions, iORM.DB.Connection.Interfaces;
 
 { TioScript }
 
-constructor TioScript.Create(const AConnection: IioConnection; const AScript: TStrings);
+constructor TioFireDACScript.Create(const AConnection: IioConnection; const AScript: TStrings);
 begin
   inherited Create;
   FScript := TStringList.Create;
@@ -69,19 +76,19 @@ begin
   FConnectionComponent := AConnection; // Per utilizzare il reference counting
   FScriptComponent := TFDScript.Create(nil);
   if Assigned(AConnection) and AConnection.IsDBConnection then
-    FScriptComponent.Connection := AConnection.AsDBConnection.GetConnection
+    FScriptComponent.Connection := (AConnection as IioConnectionDB).GetConnection
   else
     raise EioException.Create(ClassName, 'Create', '"AConnection" parameter must be a DB connection type');
 end;
 
-destructor TioScript.Destroy;
+destructor TioFireDACScript.Destroy;
 begin
   FScript.Free;
   FScriptComponent.Free;
   inherited;
 end;
 
-procedure TioScript.Execute;
+procedure TioFireDACScript.Execute;
 begin
   FConnectionComponent.StartTransaction;
   try
@@ -92,7 +99,7 @@ begin
   end;
 end;
 
-procedure TioScript.LoadScriptAndCleanFromComments(const ASourceScript: TStrings);
+procedure TioFireDACScript.LoadScriptAndCleanFromComments(const ASourceScript: TStrings);
 var
   LLine: String;
 begin

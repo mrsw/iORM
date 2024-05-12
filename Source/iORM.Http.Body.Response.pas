@@ -36,7 +36,7 @@ unit iORM.Http.Body.Response;
 interface
 
 uses
-  System.JSON, System.Classes, iORM.DB.Interfaces;
+  System.JSON, System.Classes, iORM.DB.Interfaces, iORM.Http.Interfaces;
 
 type
 

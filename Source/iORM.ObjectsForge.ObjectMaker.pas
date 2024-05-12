@@ -38,7 +38,10 @@ interface
 uses
   iORM.ObjectsForge.Interfaces,
   iORM.Context.Interfaces,
-  iORM.DB.Interfaces;
+  iORM.DB.Interfaces,
+  iORM.DB.Query.Interfaces
+
+  ;
 
 type
 

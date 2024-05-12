@@ -62,7 +62,9 @@ type
 implementation
 
 uses
-  System.SysUtils;
+  System.SysUtils,
+  System.StrUtils
+  ;
 
 { TioDBBuilderSchemaFK }
 
@@ -78,7 +80,7 @@ end;
 
 function TioDBBuilderSchemaFK.Name: String;
 begin
-  Result := Format('FK_%s_%s_%s', [DependentTableName, DependentFieldName, ReferenceTableName]);
+  Result := Format('FK_%s_%s_%s', [DependentTableName, DependentFieldName.DeQuotedString('"'), ReferenceTableName]);  // Carlo Marona 2024-02-18
 end;
 
 function TioDBBuilderSchemaFK.OnDeleteAction: TioFKAction;

@@ -4,9 +4,12 @@ interface
 
 uses
   System.Classes,
-  iORM.DB.ConnectionDef,
-  iORM.DB.Interfaces,
+
   iORM.CommonTypes,
+  iORM.ConnectionInfo.Interfaces,
+  iORM.DB.Interfaces,
+  iORM.DB.ConnectionDef,
+  iORM.DB.ConnectionDef.Interfaces,
   iORM.DBBuilder.Interfaces
 
   ;
@@ -15,6 +18,7 @@ type
   // Class for SQLite connection
   TioSQLiteConnectionDef = class(TioDBConnectionDef)
   protected
+    function BuildConnectionInfo: IioConnectionInfo; override;
     function GetConnectionDef: IIoConnectionDef; override;
     procedure InitConnectionDef; override;
   public
@@ -35,7 +39,7 @@ type
     property Password;
     property Persistent;
     property Pooled;
-    property QuotedIdentifiers;
+    property QuotedIdentifiers default False;
     // Events
     property OnAfterCreateOrAlterDB;
     property OnBeforeCreateOrAlterDB;
@@ -44,16 +48,57 @@ type
 implementation
 
 uses
-  System.IOUtils, iORM.DB.ConnectionContainer, System.SysUtils,
-  iORM, iORM.DBBuilder.Factory;
+  System.IOUtils,
+  System.SysUtils,
+
+  iORM,
+  iORM.ConnectionContainer,
+  iORM.Strategy.DB,
+  iORM.DB.Types,
+  iORM.DB.ConnectionInfo,
+  iORM.DB.SqLite.SqlDataConverter,
+  iORM.DBBuilder.Factory,
+  iORM.DBBuilder.Strategy.WithoutAlterTable,
+  iORM.DBBuilder.SqlGenerator.SqLite,
+  iORM.DB.SqLite.SqlGenerator
+
+  ;
 
 { TioSQLiteConnectionDef }
+
+function TioSQLiteConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+var
+  LConnectionInfo: TioDBConnectionInfo;
+begin
+  LConnectionInfo := TioDBConnectionInfo.Create(
+    ConnectionName,
+    Persistent,
+    TioStrategyDB,
+    TioSqlDataConverterSqLite.Create(QuotedIdentifiers, False, False, CharSet, Collation),
+    TioDBBuilderStrategyWithoutAlter,
+    TioSqlGeneratorSqLite,
+    TioDBBuilderSqlGenSQLite
+  );
+
+  LConnectionInfo.CharSet := CharSet;
+  LConnectionInfo.Collation := Collation;
+  LConnectionInfo.UserName := UserName;
+  LConnectionInfo.Password := Password;
+  LConnectionInfo.KeyGenerationTime := kgtAfterInsert;
+  LConnectionInfo.NativeDateTime := False;
+  LConnectionInfo.NativeBoolean := False;
+  LConnectionInfo.QuotedIdentifiers := QuotedIdentifiers;
+  LConnectionInfo.Params := ConnectionDef.Params;
+  LConnectionInfo.ForceAlterSchemaTables := True;
+
+  Result := LConnectionInfo;
+end;
 
 constructor TioSQLiteConnectionDef.Create(AOwner: TComponent);
 begin
   inherited;
 
-  QuotedIdentifiers := True;
+  QuotedIdentifiers := False;
 end;
 
 function TioSQLiteConnectionDef.DBBuilder: IioDBBuilderEngine;
@@ -64,12 +109,16 @@ end;
 
 function TioSQLiteConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
-  Result := TioConnectionManager.NewSQLiteConnectionDef(GetFullPathDatabase, AsDefault, Persistent, Pooled, Name);
+  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
 end;
 
 procedure TioSQLiteConnectionDef.InitConnectionDef;
 begin
   inherited;
+
+  ConnectionDef.Params.DriverID := 'SQLite';
+  ConnectionDef.Params.Database := GetFullPathDatabase;
+  ConnectionDef.Params.Values['FailIfMissing'] := 'False';
 
   // Encript
   if not Encrypt.IsEmpty then

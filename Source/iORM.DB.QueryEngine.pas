@@ -37,7 +37,8 @@ interface
 
 uses
   iORM.Context.Interfaces, iORM.DB.Interfaces, iORM.Where,
-  iORM.CommonTypes, iORM.Context.Properties.Interfaces;
+  iORM.CommonTypes, iORM.Context.Properties.Interfaces,
+  iORM.DB.Query.Interfaces;
 
 type
 
@@ -69,10 +70,19 @@ type
 implementation
 
 uses
-  iORM.DB.Factory, FireDac.Stan.Param, System.Rtti,
-  iORM.Attributes, Data.DB, iORM.Interfaces, SysUtils,
-  iORM.Where.SqlItems.Interfaces, iORM.DB.ConnectionContainer,
-  System.ioUtils;
+  SysUtils,
+  System.ioUtils,
+  FireDac.Stan.Param,
+  System.Rtti,
+  Data.DB,
+
+  iORM.DB.Factory,
+  iORM.Attributes,
+  iORM.Interfaces,
+  iORM.Where.SqlItems.Interfaces,
+  iORM.ConnectionContainer
+
+  ;
 
 { TioQueryEngine }
 

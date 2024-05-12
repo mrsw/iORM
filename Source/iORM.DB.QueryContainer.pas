@@ -36,8 +36,9 @@ unit iORM.DB.QueryContainer;
 interface
 
 uses
+  System.Generics.Collections,
   iORM.DB.Interfaces, iORM.Context.Interfaces,
-  iORM.Context.Properties.Interfaces, System.Generics.Collections;
+  iORM.Context.Properties.Interfaces, iORM.DB.Query.Interfaces, iORM.DB.QueryContainer.Interfaces;
 
 type
 

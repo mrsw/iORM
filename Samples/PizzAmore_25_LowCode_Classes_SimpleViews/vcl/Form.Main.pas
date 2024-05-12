@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls, iORM, iORM.Attributes, iORM.CommonTypes, iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef,
   iORM.Abstraction.VCL, iORM.MVVM.Interfaces, iORM.MVVM.ViewContextProvider, iORM.StdActions.CloseQueryRepeater, System.Actions, Vcl.ActnList,
-  iORM.StdActions.Vcl, iORM.DB.ConnectionDef.SQLite;
+  iORM.StdActions.Vcl, iORM.DB.ConnectionDef.SQLite, iORM.DB.ConnectionDef.Firebird, iORM.ConnectionDef;
 
 type
   TMainForm = class(TForm)
@@ -18,13 +18,17 @@ type
     LabelTitleAmore: TLabel;
     Shape1: TShape;
     ioVCL1: TioVCL;
-    SQLiteConn: TioSQLiteConnectionDef;
     ActionList1: TActionList;
     acQuit: TioBSCloseQuery;
     ButtonQuit: TButton;
     acShowCustomers: TioBSShowOrSelect;
     acShowPizzas: TioBSShowOrSelect;
     acShowOrders: TioBSShowOrSelect;
+    FirebirdConn: TioFirebirdConnectionDef;
+    SQLiteConn: TioSQLiteConnectionDef;
+    procedure FirebirdConnAfterCreateOrAlterDB(const Sender:
+        TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult; const
+        AScript, AWarnings: TStrings);
     procedure SQLiteConnAfterCreateOrAlterDB(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult; const AScript,
       AWarnings: TStrings);
   private
@@ -41,10 +45,18 @@ uses
 
 {$R *.dfm}
 
+procedure TMainForm.FirebirdConnAfterCreateOrAlterDB(const Sender:
+    TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult; const
+    AScript, AWarnings: TStrings);
+begin
+  AScript.SaveToFile('Firebird_Script.sql');
+  TSampleData.CheckForSampleDataCreation;
+end;
+
 procedure TMainForm.SQLiteConnAfterCreateOrAlterDB(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult; const AScript,
   AWarnings: TStrings);
 begin
-  AScript.SaveToFile('Script.sql');
+  AScript.SaveToFile('SQLite_Script.sql');
   TSampleData.CheckForSampleDataCreation;
 end;
 

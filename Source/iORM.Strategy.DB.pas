@@ -39,7 +39,11 @@ uses
   iORM.Context.Interfaces,
   iORM.Context.Properties.Interfaces, iORM.Where.Interfaces,
   iORM.DB.Interfaces, FireDAC.Comp.DataSet, Data.DB,
-  iORM.LiveBindings.BSPersistence;
+  iORM.LiveBindings.BSPersistence,
+  iORM.Strategy.Interfaces,
+  iORM.DB.SQL.Destination.Interfaces,
+  iORM.DB.Types
+  ;
 
 type
 
@@ -81,12 +85,15 @@ type
 implementation
 
 uses
+  System.SysUtils,
+  System.Generics.Collections,
+
   iORM.Context.Factory, iORM.CommonTypes, iORM.Attributes,
-  iORM.DB.ConnectionContainer, iORM.DB.Factory, iORM.DuckTyped.Interfaces,
+  iORM.ConnectionContainer, iORM.DB.Factory, iORM.DuckTyped.Interfaces,
   iORM.DuckTyped.Factory, iORM.Resolver.Interfaces, iORM.ObjectsForge.Factory,
   iORM.LazyLoad.Factory, iORM.Resolver.Factory, iORM.Where.Factory,
-  iORM.Exceptions, iORM, System.SysUtils, System.Generics.Collections,
-  iORM.Interceptor.CRUD, iORM.Interceptor.CRUD.Register, iORM.Utilities;
+  iORM.Exceptions, iORM, iORM.Interceptor.CRUD, iORM.Interceptor.CRUD.Register, iORM.Utilities,
+  iORM.DB.Query.Interfaces;
 
 type
 
@@ -682,7 +689,7 @@ begin
     LQry := TioDBFactory.Query(ASQLDestination.GetConnectionDefName);
     // Set the SQL command text
     LQry.SQL.Text := ASQLDestination.GetSQL;
-    LQry.GetQuery.FetchOptions.Unidirectional := False;
+    LQry.GetQuery.FetchOptions.Unidirectional := False;  // Removed/Restored by Carlo Marona 2024-02-10
     LQry.Open;
     try
       LQry.GetQuery.FetchAll;

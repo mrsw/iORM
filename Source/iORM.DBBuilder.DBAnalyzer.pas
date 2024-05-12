@@ -48,7 +48,7 @@ type
     // If even one table is to be altered then all of them are to be altered
     //  (even those that have not actually changed). Instead those that are new
     //  (to be created) obviously remain to be created.
-    procedure SQLite_AllOrNothingPostProcess;
+    procedure AllOrNothingPostProcess;
   public
     constructor Create(const ASchema: IioDBBuilderSchema; const ASqlGenerator: IioDBBuilderSqlGenerator);
     procedure Analyze;
@@ -57,7 +57,11 @@ type
 implementation
 
 uses
-  iORM, iORM.DB.Factory, iORM.DB.Interfaces, iORM.DB.ConnectionContainer;
+  iORM, iORM.DB.Factory,
+  iORM.DB.Interfaces,
+  iORM.ConnectionContainer
+
+  ;
 
 { TioDBBuilderDBAnalyzer }
 
@@ -67,13 +71,13 @@ begin
   FSqlGenerator := ASqlGenerator;
 end;
 
-procedure TioDBBuilderDBAnalyzer.SQLite_AllOrNothingPostProcess;
+procedure TioDBBuilderDBAnalyzer.AllOrNothingPostProcess;
 var
   LTable: IioDBBuilderSchemaTable;
 begin
-  // Only for SQLite connection
-  if TioConnectionManager.GetConnectionInfo(FSchema.ConnectionDefName).ConnectionType <> ctSQLite then
-    Exit;
+//  // Only for SQLite connection
+//  if TioConnectionManager.GetDBConnectionInfo(FSchema.ConnectionDefName). <> ctSQLite then
+//    Exit;
   // If even one table is to be altered then all of them are to be altered
   //  (even those that have not actually changed). Instead those that are new
   //  (to be created) obviously remain to be created.
@@ -110,7 +114,8 @@ begin
     // If even one table is to be altered then all of them are to be altered
     //  (even those that have not actually changed). Instead those that are new
     //  (to be created) obviously remain to be created.
-    SQLite_AllOrNothingPostProcess;
+    if FSchema.ForceAlterSchemaTables then
+      AllOrNothingPostProcess;
     // Commit or rollback the transaction (if in transaction)
     if FSchema.Status <> stCreate then
       io.CommitTransaction(FSchema.ConnectionDefName);

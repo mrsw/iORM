@@ -267,7 +267,7 @@
         <DCCReference Include="..\..\Source\iORM.SqlTranslator.pas"/>
         <DCCReference Include="..\..\Source\iORM.Context.Map.pas"/>
         <DCCReference Include="..\..\Source\iORM.Context.Map.Interfaces.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.ConnectionContainer.pas"/>
+        <DCCReference Include="..\..\Source\iORM.ConnectionContainer.pas"/>
         <DCCReference Include="..\..\Source\iORM.LazyLoad.Factory.pas"/>
         <DCCReference Include="..\..\Source\iORM.LiveBindings.Notification.pas"/>
         <DCCReference Include="..\..\Source\iORM.LiveBindings.NaturalActiveObjectBindSourceAdapter.pas"/>
@@ -342,7 +342,7 @@
         <DCCReference Include="..\..\Source\iORM.DBBuilder.Engine.pas"/>
         <DCCReference Include="..\..\Source\iORM.DBBuilder.Schema.Field.ClassInfo.pas"/>
         <DCCReference Include="..\..\Source\iORM.DBBuilder.Strategy.Base.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.Script.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.FireDAC.Script.pas"/>
         <DCCReference Include="..\..\Source\iORM.LiveBindings.CommonBSAPaging.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.DataSet.Custom.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.DataSet.Master.pas"/>
@@ -360,7 +360,7 @@
         <DCCReference Include="..\..\Source\iORM.MVVM.ViewModel.pas"/>
         <DCCReference Include="..\..\Source\iORM.Components.InterfacedDataModule.pas"/>
         <DCCReference Include="..\..\Source\iORM.MVVM.VMAction.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.Query.FireDAC.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.FireDAC.Query.pas"/>
         <DCCReference Include="..\..\ExtLibs\djson\Sources\DJSON.Utils.RTTI.pas"/>
         <DCCReference Include="..\..\ExtLibs\djson\Sources\DJSON.Utils.pas"/>
         <DCCReference Include="..\..\ExtLibs\djson\Sources\DJSON.TypeInfoCache.pas"/>
@@ -409,6 +409,31 @@
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.Firebird.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.MySql.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.HTTP.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DBBuilder.Schema.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.Types.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.SQL.Destination.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.SQL.DataConverter.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.SQL.DataConverter.Base.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.Query.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.Connection.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.Connection.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.ConnectionInfo.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.Http.ConnectionInfo.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.Connection.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.Http.Connection.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.QueryContainer.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.SQL.Generator.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.ConnectionDef.pas"/>
+        <DCCReference Include="..\..\Source\iORM.Http.ConnectionInfo.pas"/>
+        <DCCReference Include="..\..\Source\iORM.ConnectionInfo.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.ConnectionMonitor.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.Script.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.MySql.SqlDataConverter.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.MySql.SqlGenerator.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DBBuilder.SqlGenerator.MySql.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

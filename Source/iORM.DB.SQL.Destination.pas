@@ -37,7 +37,7 @@ interface
 
 uses
   iORM.DB.Interfaces, System.Classes, iORM.CommonTypes,
-  FireDAC.Comp.Client, Data.DB;
+  FireDAC.Comp.Client, Data.DB, iORM.DB.SQL.Destination.Interfaces;
 
 type
 

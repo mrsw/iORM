@@ -37,7 +37,7 @@ interface
 
 uses
   iORM.Where.Interfaces, System.JSON, iORM.CommonTypes, iORM.Http.Interfaces,
-  iORM.DB.Interfaces;
+  iORM.DB.Interfaces, iORM.DB.SQL.Destination.Interfaces;
 
 type
 

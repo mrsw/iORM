@@ -36,12 +36,17 @@ unit iORM.Context.Properties.Interfaces;
 interface
 
 uses
+  System.Classes,
+  System.Rtti,
+  System.Generics.Collections,
+  System.TypInfo,
+
   iORM.Attributes,
   iORM.CommonTypes,
   iORM.Interfaces,
-  System.Rtti,
-  System.Generics.Collections, iORM.Context.Table.Interfaces, System.Classes,
-  System.TypInfo;
+  iORM.Context.Table.Interfaces
+
+  ;
 
 type
 
@@ -89,7 +94,7 @@ type
     function GetRelationLazyLoad: Boolean;
     function GetRelationChildObject(const Instance: Pointer; const AResolvePropertyPath: Boolean = True): TObject;
     function GetRelationChildObjectID(const Instance: Pointer): Integer;
-    procedure SetTable(const ATable: IioTable);
+    procedure SetTable(const ATable: IioTable);   // Carlo Marona 2024-02-18
     function IsSqlSelectRequestCompliant: Boolean;
     function IsSqlInsertRequestCompliant(const AIDIsNull: Boolean): Boolean;
     function IsSqlUpdateRequestCompliant: Boolean;
@@ -132,6 +137,7 @@ type
     // PropertyRole property
     function GetPropertyRole: TioPropertyRole;
     property PropertyRole: TioPropertyRole read GetPropertyRole;
+
     // WhereCompareOp property
     procedure SetWhereCompareOp(const Value: TioCompareOp);
     function GetWhereCompareOp: TioCompareOp;

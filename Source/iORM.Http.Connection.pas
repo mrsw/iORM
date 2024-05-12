@@ -36,7 +36,8 @@ unit iORM.Http.Connection;
 interface
 
 uses
-  iORM.DB.Connection, iORM.DB.Interfaces, REST.Client, iORM.Http.Interfaces;
+  iORM.DB.Connection, iORM.DB.Interfaces, REST.Client, iORM.Http.Interfaces, iORM.DB.ConnectionInfo.Interfaces,
+  iORM.Connection, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces;
 
 type
 
@@ -56,7 +57,7 @@ type
   public
     constructor Create(const AConnectionInfo: IioHTTPConnectionInfo);
     destructor Destroy; override;
-    function AsHttpConnection: IioConnectionHttp; override;
+    //function AsHttpConnection: IioConnectionHttp; override;
     function InTransaction: Boolean; override;
     // ioRequestBody property
     function GetRequestBody:IioHttpRequestBody;
@@ -71,11 +72,11 @@ uses
 
 { TioConnectionHttp }
 
-function TioConnectionHttp.AsHttpConnection: IioConnectionHttp;
-begin
-  inherited;
-  Result := Self;
-end;
+//function TioConnectionHttp.AsHttpConnection: IioConnectionHttp;
+//begin
+//  inherited;
+//  Result := Self;
+//end;
 
 constructor TioConnectionHttp.Create(const AConnectionInfo: IioHTTPConnectionInfo);
 begin

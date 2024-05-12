@@ -45,7 +45,7 @@ const
 
 type
 
-  TioDBBuilderSqlGenFirebird = class(TioDBBuilderSqlGenBase, IioDBBuilderSqlGenerator)
+  TioDBBuilderSqlGenFirebird = class(TioDBBuilderSqlGenBase)
   private
     function AdaptIndexOrFKName(const APrefix, AName: String): String;
     function InternalCreateField(const AField: IioDBBuilderSchemaField): String;
@@ -54,36 +54,36 @@ type
     function TranslateFieldTypeForModified(const AField: IioDBBuilderSchemaField): String;
   public
     // Database related methods
-    function DatabaseExists: boolean;
-    procedure CreateDatabase;
+    function DatabaseExists: boolean; override;
+    procedure CreateDatabase; override;
     // Tables related methods
-    function TableExists(const ATable: IioDBBuilderSchemaTable): boolean;
-    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable);
-    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable);
-    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable);
-    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable);
+    function TableExists(const ATable: IioDBBuilderSchemaTable): boolean; override;
+    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable); override;
+    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable); override;
     // Fields related methods
-    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean;
-    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean;
-    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
-    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
-    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
+    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; override;
+    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; override;
+    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;
+    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;
+    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;
     // PrimaryKey & other indexes
-    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable);
-    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex);
-    procedure DropAllIndexes;
+    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable); override;
+    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex); override;
+    procedure DropAllIndexes; override;
     // Foreign keys
-    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK);
-    procedure DropAllForeignKeys;
+    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK); override;
+    procedure DropAllForeignKeys; override;
     // Sequences
-    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: boolean);
+    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: boolean); override;
   end;
 
 implementation
 
 uses
   iORM.Context.Properties.Interfaces, iORM.Exceptions, System.SysUtils, iORM.DB.Factory, iORM.DB.Interfaces, System.StrUtils,
-  iORM.CommonTypes, iORM.SqlTranslator;
+  iORM.CommonTypes, iORM.SqlTranslator, iORM.DB.Query.Interfaces;
 
 { TioDBBuilderSqlGenFirebird }
 
@@ -103,8 +103,8 @@ begin
   IncIndentationLevel;
   ScriptAdd(Format(' ADD CONSTRAINT %s', [LFKName]));
   IncIndentationLevel;
-  ScriptAdd(Format('FOREIGN KEY (%s)', [AForeignKey.DependentFieldName]));
-  ScriptAdd(Format('REFERENCES  %s (%s)', [AForeignKey.ReferenceTableName, AForeignKey.ReferenceFieldName]));
+  ScriptAdd(Format('FOREIGN KEY (%s)', [BuildQuotedIdentifier(AForeignKey.DependentFieldName)]));
+  ScriptAdd(Format('REFERENCES  %s (%s)', [AForeignKey.ReferenceTableName, BuildQuotedIdentifier(AForeignKey.ReferenceFieldName)]));
   if AForeignKey.OnUpdateAction > fkUnspecified then
     ScriptAdd(Format('ON UPDATE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnUpdateAction)]));
   if AForeignKey.OnDeleteAction > fkUnspecified then
@@ -132,7 +132,7 @@ end;
 procedure TioDBBuilderSqlGenFirebird.AddPrimaryKey(ATable: IioDBBuilderSchemaTable);
 begin
   ScriptAdd(Format('ALTER TABLE %s ADD CONSTRAINT PK_%s PRIMARY KEY (%s);', [ATable.TableName, ATable.TableName,
-    ATable.PrimaryKeyField.FieldName]));
+    BuildQuotedIdentifier(ATable.PrimaryKeyField.FieldName)]));
 end;
 
 procedure TioDBBuilderSqlGenFirebird.AddSequence(const ASequenceName: String; const ACreatingNewDatabase: boolean);
@@ -144,11 +144,14 @@ end;
 procedure TioDBBuilderSqlGenFirebird.AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
 var
   LDefault: string;
+  LFieldName: string;
 begin
+  LFieldName := BuildQuotedIdentifier(AField.FieldName);
+
   // Type
   if alFieldType in AField.Altered then
   begin
-    ScriptAdd(Format('%sALTER COLUMN %s TYPE %s', [ACommaBefore, AField.FieldName, TranslateFieldTypeForCreate(AField)]));
+    ScriptAdd(Format('%sALTER COLUMN %s TYPE %s', [ACommaBefore, LFieldName, TranslateFieldTypeForCreate(AField)]));
     ACommaBefore := ',';
   end;
   // Default
@@ -156,15 +159,15 @@ begin
   begin
     LDefault := ExtractFieldDefaultValue(AField);
     if LDefault.IsEmpty then
-      ScriptAdd(Format('%sALTER COLUMN %s DROP DEFAULT', [ACommaBefore, AField.FieldName]))
+      ScriptAdd(Format('%sALTER COLUMN %s DROP DEFAULT', [ACommaBefore, LFieldName]))
     else
-      ScriptAdd(Format('%sALTER COLUMN %s SET DEFAULT %s', [ACommaBefore, AField.FieldName, LDefault]));
+      ScriptAdd(Format('%sALTER COLUMN %s SET DEFAULT %s', [ACommaBefore, LFieldName, LDefault]));
     ACommaBefore := ',';
   end;
   // NotNull
   // Note: SET NOT NUL & DROP BOT NULL available only from firebird 3
   if alFieldNotNull in AField.Altered then
-    ScriptAdd(Format('%sALTER COLUMN %s %s NOT NULL', [ACommaBefore, AField.FieldName, IfThen(AField.FieldNotNull, 'SET', 'DROP')]));
+    ScriptAdd(Format('%sALTER COLUMN %s %s NOT NULL', [ACommaBefore, LFieldName, IfThen(AField.FieldNotNull, 'SET', 'DROP')]));
 end;
 
 procedure TioDBBuilderSqlGenFirebird.BeginAlterTable(const ATable: IioDBBuilderSchemaTable);
@@ -209,12 +212,18 @@ begin
 end;
 
 function TioDBBuilderSqlGenFirebird.DatabaseExists: boolean;
+var
+  LQuery: IioQuery;
 begin
+  LQuery := NewQuery;
   // Create the query to retrieve if DB exists
   //  NB: This code also works with ALIAS, the old one doesnt
   try
-    OpenQuery('SELECT * FROM RDB$DATABASE');
-    Result := True;
+    //OpenQuery('SELECT * FROM RDB$DATABASE');
+    LQuery.SQL.Text := 'SELECT * FROM RDB$DATABASE';
+    LQuery.Open;
+
+    Result := not LQuery.IsEmpty;
   except
     Result := False;
   end;
@@ -386,15 +395,17 @@ function TioDBBuilderSqlGenFirebird.InternalCreateField(const AField: IioDBBuild
 var
   LDefault: string;
   LNotNull: string;
+  LFieldName: string;
 begin
   // Extract the default value if exists
   LDefault := ExtractFieldDefaultValue(AField);
+  LFieldName := BuildQuotedIdentifier(AField.FieldName);
   // If primary key...
   if AField.PrimaryKey then
-    Exit(Format('%s INTEGER %s NOT NULL', [AField.FieldName, LDefault]));
+    Exit(Format('%s INTEGER %s NOT NULL', [LFieldName, LDefault]));
   // ...then continue
   LNotNull := IfThen(AField.FieldNotNull, 'NOT NULL', '');
-  Result := Format('%s %s %s %s', [AField.FieldName, TranslateFieldTypeForCreate(AField), LDefault, LNotNull]).Trim;
+  Result := Format('%s %s %s %s', [LFieldName, TranslateFieldTypeForCreate(AField), LDefault, LNotNull]).Trim;
 end;
 
 function TioDBBuilderSqlGenFirebird.SequenceExists(const ASequenceName: String): boolean;

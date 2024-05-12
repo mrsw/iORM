@@ -36,9 +36,16 @@ unit iORM.Context.Table;
 interface
 
 uses
+  System.Rtti,
+  System.Generics.Collections,
+
   iORM.Context.Interfaces,
-  iORM.SqlItems, iORM.Context.Table.Interfaces, iORM.Attributes,
-  iORM.CommonTypes, System.Generics.Collections, System.Rtti;
+  iORM.SqlItems,
+  iORM.Context.Table.Interfaces,
+  iORM.Attributes,
+  iORM.CommonTypes
+
+  ;
 
 type
 
