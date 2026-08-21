@@ -75,21 +75,8 @@ type
   TioParam = TFDParam;
   TioParams = TFDParams;
 
-  TioConnectionType = (ctFirebird, ctSQLite,
-{$IFNDEF ioDelphiProfessional}
-    ctSQLServer,
-{$ENDIF}
-    ctMySQL, ctHTTP);
-
   TioCompareOperatorRef = class of TioCompareOperator;
   TioLogicRelationRef = class of TioLogicRelation;
-
-//  // -Classe per il connection manager che funge da repository dei parametri di tutte
-//  // connessioni e da gestore del connection pooling
-//  // -Interfaccia per oggetti contenenti i parametri di una connessione da inserire
-//  // nel connection manager
-//  // In pratica utilizzo l'interfaccia "IFDStanConnectionDef" fornita da FireDAC
-//  IIoConnectionDef = IFDStanConnectionDef;
 
   // Interfaccia per le classi che devono generare le LogicRelations
   TioLogicRelation = class abstract

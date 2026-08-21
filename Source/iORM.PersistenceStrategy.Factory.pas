@@ -36,14 +36,13 @@ unit iORM.PersistenceStrategy.Factory;
 interface
 
 uses
-  iORM.DB.Interfaces, iORM.PersistenceStrategy.Interfaces;
+  iORM.PersistenceStrategy.Interfaces;
 
 type
 
   TioPersistenceStrategyFactory = class
   public
     class function GetStrategy(const AConnectionName: String): TioPersistenceStrategyRef;
-    class function ConnectionTypeToStrategy(const AConnectionType: TioConnectionType): TioPersistenceStrategyRef;
   end;
 
 implementation
@@ -56,16 +55,6 @@ uses
   ;
 
 { TioPersistenceStrategyFactory }
-
-class function TioPersistenceStrategyFactory.ConnectionTypeToStrategy(const AConnectionType: TioConnectionType): TioPersistenceStrategyRef;
-begin
-  case AConnectionType of
-    TioConnectionType.ctHTTP:
-      Result := TioPersistenceStrategyHttp;
-  else
-    Result := TioPersistenceStrategyDB;
-  end;
-end;
 
 class function TioPersistenceStrategyFactory.GetStrategy(const AConnectionName: String): TioPersistenceStrategyRef;
 begin

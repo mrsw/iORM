@@ -82,12 +82,12 @@ end;
 
 function TioConnectionBase.IsDBConnection: Boolean;
 begin
-  Result := Supports(FConnectionInfo, IioDBConnectionInfo); // (FConnectionInfo.ConnectionType <> TioConnectionType.ctHTML);
+  Result := Supports(FConnectionInfo, IioDBConnectionInfo);
 end;
 
 function TioConnectionBase.IsHttpConnection: Boolean;
 begin
-  Result := Supports(FConnectionInfo, IioHTTPConnectionInfo); // (FConnectionInfo.ConnectionType = TioConnectionType.ctHTML);
+  Result := Supports(FConnectionInfo, IioHTTPConnectionInfo);
 end;
 
 procedure TioConnectionBase.Rollback;
