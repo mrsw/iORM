@@ -88,7 +88,7 @@ implementation
 
 uses
   iORM, iORM.Context.Properties.Interfaces, System.SysUtils, System.StrUtils, iORM.DB.Interfaces, iORM.CommonTypes, iORM.SqlTranslator,
-  iORM.Exceptions, iORM.DB.ConnectionDef.Interfaces, iORM.DB.Query.Interfaces;
+  iORM.Exceptions;
 
 { TioDBBuilderSqlGenFirebird }
 
@@ -187,18 +187,17 @@ end;
 
 function TioDBBuilderSqlGenMSSqlServer.DatabaseExists: boolean;
 var
-  LDefaultConnectionDef: IIoConnectionDef;
+  LDefaultConnectionDef: IIoStanConnectionDef;
   LQuery: IioQuery;
 begin
-  { TODO -oCarlo Marona : DBBuilder sql generator for MSSqlServer DatabaseExists method must be completed }
-//  LDefaultConnectionDef := io.Connections.GetCurrentConnectionDef;
-//  // Create a new connection in database master
-//  io.Connections.NewSQLServerConnectionDef(LDefaultConnectionDef.AsString['Server'], 'master', LDefaultConnectionDef.Params.UserName,
-//    LDefaultConnectionDef.Params.Password, False, False, False, CONNECTION_NAME_MSSQL_MASTER);
-//  // Create the query to retrieve if DB exists
-//  // M.M. 12/06/21
-//  LQuery := OpenQuery(CONNECTION_NAME_MSSQL_MASTER, Format('select db_id(''%s'')', [FSchema.DatabaseFileName]));
-//  Result := not(LQuery.Eof or LQuery.Fields[0].IsNull);
+  LDefaultConnectionDef := io.Connections.GetCurrentConnectionDef;
+  // Create a new connection in database master
+  io.Connections.NewSQLServerConnectionDef(LDefaultConnectionDef.AsString['Server'], 'master', LDefaultConnectionDef.Params.UserName,
+    LDefaultConnectionDef.Params.Password, False, nil, False, False, CONNECTION_NAME_MSSQL_MASTER);
+  // Create the query to retrieve if DB exists
+  // M.M. 12/06/21
+  LQuery := OpenQuery(CONNECTION_NAME_MSSQL_MASTER, Format('select db_id(''%s'')', [FSchema.DatabaseFileName]));
+  Result := not(LQuery.Eof or LQuery.Fields[0].IsNull);
 end;
 
 procedure TioDBBuilderSqlGenMSSqlServer.DropAllForeignKeys;

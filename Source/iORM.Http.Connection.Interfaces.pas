@@ -12,11 +12,11 @@ type
     ['{E29F952A-E7E5-44C7-A3BE-09C4F2939060}']
     procedure Execute(const AResource: String);
     // ioRequestBody property
-    function GetRequestBody: IioHttpRequestBody;
-    property RequestBody: IioHttpRequestBody read GetRequestBody;
+    function GetioRequestBody: IioHttpRequestBody;
+    property ioRequestBody: IioHttpRequestBody read GetioRequestBody;
     // ioResponseBody property
-    function GetResponseBody: IioHttpResponseBody;
-    property ResponseBody: IioHttpResponseBody read GetResponseBody;
+    function GetioResponseBody: IioHttpResponseBody;
+    property ioResponseBody: IioHttpResponseBody read GetioResponseBody;
   end;
 
 implementation

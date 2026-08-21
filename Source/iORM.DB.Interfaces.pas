@@ -1,4 +1,4 @@
-{
+﻿{
   ****************************************************************************
   *                                                                          *
   *           iORM - (interfaced ORM)                                        *
@@ -52,14 +52,20 @@ const
   OBJVERSION_NULL = 0;
   TRANSACTION_TIMESTAMP_NULL = 0;
 
-  KEY_WHERE = 'Where';
-  KEY_SQLDESTINATION = 'SQLDestination';
-  KEY_DATAOBJECT = 'DataObj';
+  KEY_BLINDLEVEL = 'BlindLevel';
+  KEY_EXCEPTIONCLASSNAME = 'ExceptionClassName';
+  KEY_EXCEPTIONMESSAGE = 'ExceptionMessage';
+  KEY_INTENTTYPE = 'IntentType';
   KEY_JSONDATAVALUE = 'JSONDataValue';
-  KEY_RELATIONPROPERTYNAME = 'RelPropName';
-  KEY_RELATIONOID = 'RelOID';
-  KEY_BLINDINSERT = 'Blind';
+  KEY_METHODNAME = 'MethodName';
+  KEY_RELATIONOID = 'RelationOID';
+  KEY_RELATIONPROPERTYNAME = 'RelationPropertyName';
+  KEY_SQLDESTINATION = 'SQLDestination';
   KEY_STREAM = 'Stream';
+  KEY_USERID = 'UserID';
+  KEY_USERNAME = 'UserName';
+  KEY_USERTOKEN = 'UserToken';
+  KEY_WHERE = 'Where';
 
 type
 
@@ -73,7 +79,7 @@ type
 {$IFNDEF ioDelphiProfessional}
     ctSQLServer,
 {$ENDIF}
-    ctMySQL, ctHTML);
+    ctMySQL, ctHTTP);
 
   TioCompareOperatorRef = class of TioCompareOperator;
   TioLogicRelationRef = class of TioLogicRelation;
@@ -95,7 +101,6 @@ type
     class function _ClosePar: IioSqlItem; virtual;
   end;
 
-  { TODO : Si potrebbe lasciare solo il metodo NewCompareOperator ed eliminare tutto il resto (anche le LogicRelations) }
   // Interfaccia per le classi che devono generare operatori di comparazione
   TioCompareOperator = class abstract
     class function CompareOpToCompareOperator(const ACompareOp: TioCompareOp): IioSqlItem; virtual;
@@ -109,6 +114,7 @@ type
     class function _NotLike: IioSqlItem; virtual;
     class function _IsNull: IioSqlItem; virtual;
     class function _IsNotNull: IioSqlItem; virtual;
+    class function _In: IioSqlItem; virtual;
   end;
 
   // Interface for TransactionColection
@@ -119,14 +125,14 @@ type
     procedure RollbackAll;
   end;
 
-
 implementation
 
 uses
-  iORM.SqlTranslator, iORM.Strategy.Factory, System.SysUtils, iORM.Attributes,
+  iORM.SqlTranslator, iORM.PersistenceStrategy.Factory, System.SysUtils, iORM.Attributes,
   iORM.Exceptions, iORM.Utilities, iORM.SqlItems,
   System.StrUtils, iORM.Context.Container, iORM.Resolver.Interfaces,
-  iORM.Resolver.Factory, iORM.Interceptor.Strategy.Register;
+  iORM.Resolver.Factory, iORM.Interceptor.Strategy.Register,
+  iORM.Context.Factory;
 
 
 { TioCompareOperator }
@@ -155,8 +161,8 @@ begin
     coIsNotNull:
       Result := _IsNotNull;
   else
-    raise EioException.Create(Self.ClassName, 'CompareOpToCompareOperator', Format('Invalid CompareOp value "%s"',
-      [TioUtilities.EnumToString<TioCompareOp>(ACompareOp)]));
+    raise EioGenericException.Create(Self.ClassName, 'CompareOpToCompareOperator',
+      Format('Invalid CompareOp value "%s"', [TioUtilities.EnumToString<TioCompareOp>(ACompareOp)]));
   end;
 end;
 
@@ -173,6 +179,11 @@ end;
 class function TioCompareOperator._GreaterOrEqual: IioSqlItem;
 begin
   Result := TioSqlItem.Create(' >= ');
+end;
+
+class function TioCompareOperator._In: IioSqlItem;
+begin
+  Result := TioSqlItem.Create(' IN ');
 end;
 
 class function TioCompareOperator._IsNotNull: IioSqlItem;
@@ -226,8 +237,8 @@ begin
     loClosePar:
       Result := _ClosePar;
   else
-    raise EioException.Create(Self.ClassName, 'LogicOpToLogicRelation', Format('Invalid LogicOp value "%s"',
-      [TioUtilities.EnumToString<TioLogicOp>(ALogicOp)]));
+    raise EioGenericException.Create(Self.ClassName, 'LogicOpToLogicRelation',
+      Format('Invalid LogicOp value "%s"', [TioUtilities.EnumToString<TioLogicOp>(ALogicOp)]));
   end;
 end;
 

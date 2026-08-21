@@ -53,7 +53,8 @@ type
     FLoadType: TioLoadType;
     FLazy: Boolean;
     FLazyProps: String;
-    FAsync: Boolean;
+    FAsyncLoad: Boolean;
+    FAsyncPersist: Boolean;
     FTypeOfCollection: TioTypeOfCollection;
     FMasterBindSource: IioBindSource;
     FMasterPropertyName: String;
@@ -70,8 +71,8 @@ type
     FSelectorFor: IioBindSource;
     FOnReceiveSelectionCloneObject: Boolean;
     FOnReceiveSelectionFreeObject: Boolean;
-    // Questà è una collezione dove eventuali BindSource di dettaglio
-    // si registrano per rendere nota la loro esistenza al Master. Sarà poi
+    // Questï¿½ ï¿½ una collezione dove eventuali BindSource di dettaglio
+    // si registrano per rendere nota la loro esistenza al Master. Sarï¿½ poi
     // usata dal Master per fare in modo che, quando viene richiesta la creazione
     // del suo BindSourceAdapter (del master), venga scatenata anche la creazione
     // anche di tutti gli adapters relativi ai presenters di dettaglio (che si sono
@@ -91,6 +92,10 @@ type
     FBeforeSelectionInterface: TioBSABeforeAfterSelectionInterfaceEvent;
     FonSelectionInterface: TioBSASelectionInterfaceEvent;
     FAfterSelectionInterface: TioBSABeforeAfterSelectionInterfaceEvent;
+    // Persistence conflict events
+    FOnDeleteConflictException: TioBSOnPersistenceConflictExceptionEvent;
+    FOnInsertConflictException: TioBSOnPersistenceConflictExceptionEvent;
+    FOnUpdateConflictException: TioBSOnPersistenceConflictExceptionEvent;
     // Events
     FAfterClose: TNotifyEvent;
     FAfterOpen: TNotifyEvent;
@@ -115,8 +120,10 @@ type
     function GetAsDefault: Boolean;
     procedure SetAsDefault(const Value: Boolean);
     procedure InitAsDefaultOnCreate;
-    // Async
-    procedure SetAsync(const Value: Boolean);
+    // AsyncLoad
+    procedure SetAsyncLoad(const Value: Boolean);
+    // AsyncPersist
+    procedure SetAsyncPersist(const Value: Boolean);
     // AutoActivate
     function GetAutoActivate: Boolean;
     procedure SetAutoActivate(const Value: Boolean);
@@ -179,10 +186,18 @@ type
     // SelectorFor
     function GetSelectorFor: IioBindSource;
     procedure SetSelectorFor(const ATargetBindSource: IioBindSource);
+    // Persistence concurrency conflicts
+    function GetOnDeleteConflictException: TioBSOnPersistenceConflictExceptionEvent;
+    function GetOnInsertConflictException: TioBSOnPersistenceConflictExceptionEvent;
+    function GetOnUpdateConflictException: TioBSOnPersistenceConflictExceptionEvent;
+    procedure SetOnDeleteConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
+    procedure SetOnInsertConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
+    procedure SetOnUpdateConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
   protected
     procedure SetActive(const Value: Boolean); override;
     procedure Loaded; override;
     function CheckActiveAdapter: Boolean;
+    function HasActiveAdapter: Boolean;
     function GetName: String;
     procedure DoAfterClose;
     procedure DoAfterOpen;
@@ -209,13 +224,14 @@ type
     property AsDefault: Boolean read GetAsDefault write SetAsDefault; // Published: Master // non mettere default
     property TypeName: String read GetTypeName write SetTypeName; // published: Master
     property TypeAlias: String read FTypeAlias write SetTypeAlias; // published: Master
-    property Async: Boolean read FAsync write SetAsync default False; // published: Master
+    property AsyncLoad: Boolean read FAsyncLoad write SetAsyncLoad default False; // published: Master
+    property AsyncPersist: Boolean read FAsyncPersist write SetAsyncPersist default False; // published: Master
     property LoadType: TioLoadType read GetLoadType write SetLoadType default ltManual; // published: Master
     property Lazy: Boolean read FLazy write SetLazy default False; // published: Master
     property LazyProps: String read FLazyProps write SetLazyProps; // published: Master
     property VirtualFields: Boolean read GetVirtualFields write FVirtualFields default False;
     property ETMfor: IioMasterBindSource read GetETMfor write SetETMfor;
-    // published: Master (però cambiarlo in modo che, se true, persiste al cambio di record)
+    // published: Master (perï¿½ cambiarlo in modo che, se true, persiste al cambio di record)
     property TypeOfCollection: TioTypeOfCollection read GetTypeOfCollection write SetTypeOfCollection default tcList;
     // published: Master+Detail (si potrebbe fare una rilevazione automatica?)
     property WhereStr: TStrings read FWhereStr write SetWhereStr; // published: Master
@@ -240,6 +256,10 @@ type
     property BeforeSelectionInterface: TioBSABeforeAfterSelectionInterfaceEvent read FBeforeSelectionInterface write FBeforeSelectionInterface;
     property OnSelectionInterface: TioBSASelectionInterfaceEvent read FonSelectionInterface write FonSelectionInterface;
     property AfterSelectionInterface: TioBSABeforeAfterSelectionInterfaceEvent read FAfterSelectionInterface write FAfterSelectionInterface;
+    // Published Events: persistence concurrency conflicts
+    property OnDeleteConflictException: TioBSOnPersistenceConflictExceptionEvent read GetOnDeleteConflictException write SetOnDeleteConflictException;
+    property OnInsertConflictException: TioBSOnPersistenceConflictExceptionEvent read GetOnInsertConflictException write SetOnInsertConflictException;
+    property OnUpdateConflictException: TioBSOnPersistenceConflictExceptionEvent read GetOnUpdateConflictException write SetOnUpdateConflictException;
     // published events
     property AfterClose: TNotifyEvent read FAfterClose write FAfterClose;
     property AfterOpen: TNotifyEvent read FAfterOpen write FAfterOpen;
@@ -336,13 +356,13 @@ begin
   if CheckActiveAdapter and Supports(Self.GetInternalAdapter, IioActiveBindSourceAdapter, AnActiveBSA) then
   begin
     AnActiveBSA.Append(AObject);
-    // NB: HO commentato la riga sotto perchè Marco Mottadelli mi ha segnalato che causava
-    // il fatto che lo stato del componente passava subito a "Browse" perchè veniva
+    // NB: HO commentato la riga sotto perchï¿½ Marco Mottadelli mi ha segnalato che causava
+    // il fatto che lo stato del componente passava subito a "Browse" perchï¿½ veniva
     // invocato un Post in seguito al Refresh stesso.
     // AnActiveBSA.Refresh(False);
   end
   else
-    raise EioException.Create(ClassName, 'Append(TObject)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
+    raise EioGenericException.Create(ClassName, 'Append(TObject)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
 end;
 
 procedure TioPrototypeBindSourceCustom.Append(AObject: IInterface);
@@ -352,13 +372,13 @@ begin
   if CheckActiveAdapter and Supports(Self.GetInternalAdapter, IioActiveBindSourceAdapter, AnActiveBSA) then
   begin
     AnActiveBSA.Append(AObject);
-    // NB: HO commentato la riga sotto perchè Marco Mottadelli mi ha segnalato che causava
-    // il fatto che lo stato del componente passava subito a "Browse" perchè veniva
+    // NB: HO commentato la riga sotto perchï¿½ Marco Mottadelli mi ha segnalato che causava
+    // il fatto che lo stato del componente passava subito a "Browse" perchï¿½ veniva
     // invocato un Post in seguito al Refresh stesso.
     // AnActiveBSA.Refresh(False);
   end
   else
-    raise EioException.Create(ClassName, 'Append(IInterface)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
+    raise EioGenericException.Create(ClassName, 'Append(IInterface)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
 end;
 
 procedure TioPrototypeBindSourceCustom.CancelIfEditing;
@@ -376,6 +396,11 @@ end;
 function TioPrototypeBindSourceCustom.CheckActiveAdapter: Boolean;
 begin
   Result := GetActiveBindSourceAdapter <> nil;
+end;
+
+function TioPrototypeBindSourceCustom.HasActiveAdapter: Boolean;
+begin
+  Result := Assigned(FBindSourceAdapter);
 end;
 
 function TioPrototypeBindSourceCustom.CheckAdapter(const ACreateIfNotAssigned: Boolean): Boolean;
@@ -404,7 +429,8 @@ begin
   FAutoPost := True;
   FioLoaded := False;
   FAutoRefreshOnNotification := True;
-  FAsync := False;
+  FAsyncLoad := False;
+  FAsyncPersist := False;
   FLoadType := ltManual;
   FLazy := False;
   FLazyProps := '';
@@ -420,8 +446,8 @@ begin
   FWhereDetailsFromDetailAdapters := False;
   FWhereStr := TStringList.Create;
   SetWhereStr(FWhereStr); // set TStringList.onChange event handler
-  // Questà è una collezione dove eventuali BindSources di dettaglio
-  // si registrano per rendere nota la loro esistenza al Master. Sarà poi
+  // Questï¿½ ï¿½ una collezione dove eventuali BindSources di dettaglio
+  // si registrano per rendere nota la loro esistenza al Master. Sarï¿½ poi
   // usata dal Master per fare in modo che, quando viene richiesta la creazione
   // del suo BindSourceAdapter (del master), venga scatenata anche la creazione
   // anche di tutti gli adapters relativi ai presenters di dettaglio (che si sono
@@ -684,13 +710,13 @@ begin
   if CheckActiveAdapter and Supports(Self.GetInternalAdapter, IioActiveBindSourceAdapter, AnActiveBSA) then
   begin
     AnActiveBSA.Insert(AObject);
-    // NB: HO commentato la riga sotto perchè Marco Mottadelli mi ha segnalato che causava
-    // il fatto che lo stato del componente passava subito a "Browse" perchè veniva
+    // NB: HO commentato la riga sotto perchï¿½ Marco Mottadelli mi ha segnalato che causava
+    // il fatto che lo stato del componente passava subito a "Browse" perchï¿½ veniva
     // invocato un Post in seguito al Refresh stesso.
     // AnActiveBSA.Refresh(False);
   end
   else
-    raise EioException.Create(ClassName, 'Insert(IInterface)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
+    raise EioGenericException.Create(ClassName, 'Insert(IInterface)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
 end;
 
 function TioPrototypeBindSourceCustom.IsActive: Boolean;
@@ -710,13 +736,13 @@ begin
   if CheckActiveAdapter and Supports(Self.GetInternalAdapter, IioActiveBindSourceAdapter, AnActiveBSA) then
   begin
     AnActiveBSA.Insert(AObject);
-    // NB: HO commentato la riga sotto perchè Marco Mottadelli mi ha segnalato che causava
-    // il fatto che lo stato del componente passava subito a "Browse" perchè veniva
+    // NB: HO commentato la riga sotto perchï¿½ Marco Mottadelli mi ha segnalato che causava
+    // il fatto che lo stato del componente passava subito a "Browse" perchï¿½ veniva
     // invocato un Post in seguito al Refresh stesso.
     // AnActiveBSA.Refresh(False);
   end
   else
-    raise EioException.Create(ClassName, 'Insert(TObject)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
+    raise EioGenericException.Create(ClassName, 'Insert(TObject)', Format('Internal adapter is not an ActiveBindSourceAdapter (%s)', [Name]));
 end;
 
 function TioPrototypeBindSourceCustom.GetIsInterfacePresenting: Boolean;
@@ -742,6 +768,16 @@ begin
   Result := Name;
 end;
 
+function TioPrototypeBindSourceCustom.GetOnDeleteConflictException: TioBSOnPersistenceConflictExceptionEvent;
+begin
+  Result := FOnDeleteConflictException;
+end;
+
+function TioPrototypeBindSourceCustom.GetOnInsertConflictException: TioBSOnPersistenceConflictExceptionEvent;
+begin
+  Result := FOnInsertConflictException;
+end;
+
 function TioPrototypeBindSourceCustom.GetOnReceiveSelectionCloneObject: Boolean;
 begin
   Result := FOnReceiveSelectionCloneObject;
@@ -750,6 +786,11 @@ end;
 function TioPrototypeBindSourceCustom.GetOnReceiveSelectionFreeObject: Boolean;
 begin
   Result := FOnReceiveSelectionFreeObject;
+end;
+
+function TioPrototypeBindSourceCustom.GetOnUpdateConflictException: TioBSOnPersistenceConflictExceptionEvent;
+begin
+  Result := FOnUpdateConflictException;
 end;
 
 function TioPrototypeBindSourceCustom.GetPaging: TioCommonBSAPageManager;
@@ -787,8 +828,8 @@ end;
 
 procedure TioPrototypeBindSourceCustom.Loaded;
 begin
-  // Qui forzo l'AutoPost a True perchè ridichiarare la proprietà con default = True
-  //  non è stato sufficiente anche perchè il getter e setter sono privati e statici nell'antenato.
+  // Qui forzo l'AutoPost a True perchï¿½ ridichiarare la proprietï¿½ con default = True
+  //  non ï¿½ stato sufficiente anche perchï¿½ il getter e setter sono privati e statici nell'antenato.
   AutoPost := True;
 
   // CONNECTIONDEF REGISTRATION (IF NEEDED) MUST BE BEFORE THE DOCREATEADAPTER
@@ -811,9 +852,9 @@ begin
   end;
   // ===========================================================================
 
-  // Qui siamo subito dopo il caricamento dei valori delle proprietà dal file DFM
-  //  e se la proprietà Preview = True scatena il relativo metodo set per far si
-  //  che venga posta a true anche la proprietà AutoActivate e rendere visibile
+  // Qui siamo subito dopo il caricamento dei valori delle proprietï¿½ dal file DFM
+  //  e se la proprietï¿½ Preview = True scatena il relativo metodo set per far si
+  //  che venga posta a true anche la proprietï¿½ AutoActivate e rendere visibile
   //  i dati a desig-time
   SetPreview(Preview);
 
@@ -899,10 +940,10 @@ end;
 
 procedure TioPrototypeBindSourceCustom.SelectCurrent(ASelectionType: TioSelectionType);
 begin
-  // C'era un problema se il target è un BS che espone un singolo oggetto e in
-  //  precedenza era stato impostato il suo dataObject a nil perchè in questo caso negli
+  // C'era un problema se il target ï¿½ un BS che espone un singolo oggetto e in
+  //  precedenza era stato impostato il suo dataObject a nil perchï¿½ in questo caso negli
   //  ObjectBSA il ABSA si disattiva (Active = False) e quindi poi quando faceva
-  //  il SetDataObject sul TargetBSA dava un errore perchè non era attivo.
+  //  il SetDataObject sul TargetBSA dava un errore perchï¿½ non era attivo.
   if not FSelectorFor.IsActive then
     FSelectorFor.Open;
   if IsInterfacePresenting then
@@ -951,14 +992,24 @@ begin
   FAsDefault := Value;
 end;
 
-procedure TioPrototypeBindSourceCustom.SetAsync(const Value: Boolean);
+procedure TioPrototypeBindSourceCustom.SetAsyncLoad(const Value: Boolean);
 var
   LActiveBSA: IioActiveBindSourceAdapter;
 begin
-  FAsync := Value;
+  FAsyncLoad := Value;
   // Update the adapter
   if CheckActiveAdapter then
-    LActiveBSA.ioAsync := Value;
+    LActiveBSA.AsyncLoad := Value;
+end;
+
+procedure TioPrototypeBindSourceCustom.SetAsyncPersist(const Value: Boolean);
+var
+  LActiveBSA: IioActiveBindSourceAdapter;
+begin
+  FAsyncPersist := Value;
+  // Update the adapter
+  if CheckActiveAdapter then
+    LActiveBSA.AsyncPersist := Value;
 end;
 
 procedure TioPrototypeBindSourceCustom.SetLazy(const Value: Boolean);
@@ -1026,7 +1077,7 @@ begin
       GetActiveBindSourceAdapter.SetDataObject(ADataObject, AOwnsObject)
     else
       _CreateAdapter(ADataObject, AOwnsObject);
-    // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse già) perchè
+    // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse giï¿½) perchï¿½
     //  altrimenti avevo degli AV dovuti al fatto che il BSA non esisteva
     if not IsActive then
       Open;
@@ -1039,9 +1090,9 @@ begin
 //  // If the BS is active then set the DataObject
 //  if IsActive then
 //  begin
-//    // NB: Lasciare commentate le righe qua sotto perchè altrimenti quando
-//    // si faceva un SetDataObject dava un errore perchè la funzione
-//    // CheckActiveAdapter restituiva sempre False perchè non avendo il DataObject
+//    // NB: Lasciare commentate le righe qua sotto perchï¿½ altrimenti quando
+//    // si faceva un SetDataObject dava un errore perchï¿½ la funzione
+//    // CheckActiveAdapter restituiva sempre False perchï¿½ non avendo il DataObject
 //    // assegnato (se prima avevo chiamato il  ClearDataObject)
 //    // if CheckActiveAdapter then
 //    GetActiveBindSourceAdapter.SetDataObject(ADataObject, AOwnsObject)
@@ -1052,9 +1103,9 @@ begin
 //  //  if it is assigned then automatically activated the BindSource otherwise exits immediately
 //  //  because it does not need to do anything (the BindSource is already closed and if the new
 //  //  DataObject is being set to nil...)
-//  // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse già) perchè
+//  // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse giï¿½) perchï¿½
 //  //  altrimenti avevo degli AV dovuti al fatto che il BSA non esisteva
-//  // NB: Se il BS non è mai stato attivo prima allora crea anche il relativo ActiveBindSourceAdapter
+//  // NB: Se il BS non ï¿½ mai stato attivo prima allora crea anche il relativo ActiveBindSourceAdapter
 //  else
 //  begin
 //    if Assigned(ADataObject) then
@@ -1077,7 +1128,7 @@ begin
       GetActiveBindSourceAdapter.SetDataObject(ADataObject, AOwnsObject)
     else
       _CreateAdapter(ADataObject as TObject, AOwnsObject);
-    // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse già) perchè
+    // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse giï¿½) perchï¿½
     //  altrimenti avevo degli AV dovuti al fatto che il BSA non esisteva
     if not IsActive then
       Open;
@@ -1090,9 +1141,9 @@ begin
 //  // If the BS is active then set the DataObject
 //  if IsActive then
 //  begin
-//    // NB: Lasciare commentate le righe qua sotto perchè altrimenti quando
-//    // si faceva un SetDataObject dava un errore perchè la funzione
-//    // CheckActiveAdapter restituiva sempre False perchè non avendo il DataObject
+//    // NB: Lasciare commentate le righe qua sotto perchï¿½ altrimenti quando
+//    // si faceva un SetDataObject dava un errore perchï¿½ la funzione
+//    // CheckActiveAdapter restituiva sempre False perchï¿½ non avendo il DataObject
 //    // assegnato (se prima avevo chiamato il  ClearDataObject)
 //    // if CheckActiveAdapter then
 //    GetActiveBindSourceAdapter.SetDataObject(ADataObject, AOwnsObject)
@@ -1103,9 +1154,9 @@ begin
 //  //  if it is assigned then automatically activated the BindSource otherwise exits immediately
 //  //  because it does not need to do anything (the BindSource is already closed and if the new
 //  //  DataObject is being set to nil...)
-//  // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse già) perchè
+//  // NB: Ho dovuto attivare automaticamnete il BindSource (nel caso non lo fosse giï¿½) perchï¿½
 //  //  altrimenti avevo degli AV dovuti al fatto che il BSA non esisteva
-//  // NB: Se il BS non è mai stato attivo prima allora crea anche il relativo ActiveBindSourceAdapter
+//  // NB: Se il BS non ï¿½ mai stato attivo prima allora crea anche il relativo ActiveBindSourceAdapter
 //  else
 //  begin
 //    if Assigned(ADataObject) then
@@ -1142,7 +1193,7 @@ begin
   // NB: Mettendo questa linea di codice ho risolto il problema che i ioPBS
   // anche se erano con "AutoActivate=False" quando veniva aperta (caricata)
   // la form che li conteneva a design time apparivano cmq con i dati finti di
-  // prova anzichè rimanere vuoti.
+  // prova anzichï¿½ rimanere vuoti.
   if (csDesigning in ComponentState) then
     Exit;
   // Set the onChange event handler
@@ -1181,6 +1232,16 @@ begin
   io.ShowEach(Self, AParentCloseQueryAction, AVCProvider, AVVMAlias);
 end;
 
+procedure TioPrototypeBindSourceCustom.SetOnDeleteConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
+begin
+  FOnDeleteConflictException := APersistenceConflictEventHandler;
+end;
+
+procedure TioPrototypeBindSourceCustom.SetOnInsertConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
+begin
+  FOnInsertConflictException := APersistenceConflictEventHandler;
+end;
+
 procedure TioPrototypeBindSourceCustom.SetOnReceiveSelectionCloneObject(const Value: Boolean);
 begin
   FOnReceiveSelectionCloneObject := Value;
@@ -1189,6 +1250,11 @@ end;
 procedure TioPrototypeBindSourceCustom.SetOnReceiveSelectionFreeObject(const Value: Boolean);
 begin
   FOnReceiveSelectionFreeObject := Value;
+end;
+
+procedure TioPrototypeBindSourceCustom.SetOnUpdateConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
+begin
+  FOnUpdateConflictException := APersistenceConflictEventHandler;
 end;
 
 procedure TioPrototypeBindSourceCustom.SetOrderBy(const Value: String);
@@ -1208,13 +1274,13 @@ begin
   // then it no longer writes me the values of the sub-properties in the DFM file.
   // So I also put the set method where, however, I raise an exception if someone
   // tries to set a value.
-  raise EioException.Create(ClassName, 'SetPaging', 'This property "Paging" is not writable');
+  raise EioGenericException.Create(ClassName, 'SetPaging', 'This property "Paging" is not writable');
 end;
 
 procedure TioPrototypeBindSourceCustom.SetPreview(const Value: Boolean);
 begin
   // Se stiamo abilitando la preview e siamo a design time attiva
-  //  la proprietà "AutoActivate" per mostrare i dati anche a design-time
+  //  la proprietï¿½ "AutoActivate" per mostrare i dati anche a design-time
   FPreview := Value;
   AutoActivate := FPreview and (csDesigning in ComponentState);
 end;
@@ -1230,7 +1296,7 @@ begin
   // If the adapter is created and is an ActiveBindSourceAdapter then
   // update the where of the adapter also
   if CheckActiveAdapter then
-    GetActiveBindSourceAdapter.ioTypeAlias := Value;
+    GetActiveBindSourceAdapter.TypeAlias := Value;
 end;
 
 procedure TioPrototypeBindSourceCustom.SetTypeName(const Value: String);
@@ -1239,7 +1305,7 @@ begin
   // If the adapter is created and is an ActiveBindSourceAdapter then
   // update the where of the adapter also
   if CheckActiveAdapter then
-    GetActiveBindSourceAdapter.ioTypeName := Value;
+    GetActiveBindSourceAdapter.TypeName := Value;
 end;
 
 procedure TioPrototypeBindSourceCustom.SetTypeOfCollection(const Value: TioTypeOfCollection);
@@ -1279,7 +1345,7 @@ begin
     Exit;
   // If an adapter already exists then raise an exception
   if Assigned(FBindSourceAdapter) then
-    raise EioException.Create(ClassName, '_CreateAdapter', Format('ActiveBindSourceAdapter already exists in component "%s".', [Name]));
+    raise EioGenericException.Create(ClassName, '_CreateAdapter', Format('ActiveBindSourceAdapter already exists in component "%s".', [Name]));
   // If it is a detail bind source then get the detail BSA from the master bind source,
   // else if it is a master bind source but load type property is set to ltFromBSAsIs, ltFromBSReload or ltFromBSReloadNewInstance
   // then get the natural BSA from the source bind source else it is a master bind source then get the normal BSA.
@@ -1296,7 +1362,8 @@ begin
   // PS: Set ioAsync also (and other properties)
   if Assigned(LActiveBSA) then
   begin
-    LActiveBSA.ioAsync := FAsync;
+    LActiveBSA.AsyncLoad := FAsyncLoad;
+    LActiveBSA.AsyncPersist := FAsyncPersist;
     LActiveBSA.ioAutoPost := FAutoPost;
     LActiveBSA.LoadType := FLoadType;
     LActiveBSA.Lazy := FLazy;

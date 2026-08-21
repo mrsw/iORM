@@ -14,8 +14,8 @@ uses
   ;
 
 type
-  // Interfaccia per il componente Query, cioè del componente che si
-  // occuperà di eseguire il codice SQL o altro per caricare/modificare/eliminare
+  // Interfaccia per il componente Query, cioï¿½ del componente che si
+  // occuperï¿½ di eseguire il codice SQL o altro per caricare/modificare/eliminare
   // il dato
   IioQuery = interface
     ['{E8CFB984-2572-4D6F-BC4B-A4454F1EEDAA}']
@@ -54,9 +54,9 @@ type
     procedure ParamObjUpdated_SetValue(const AContext: IioContext);
     procedure ParamObjUpdatedUserID_SetValue(const AContext: IioContext);
     procedure ParamObjUpdatedUserName_SetValue(const AContext: IioContext);
-    // procedure WhereParamByProp_SetValue(const AProp: IioProperty; const AValue: Variant);
-    // procedure WhereParamByProp_SetValueAsDateTime(const AProp: IioProperty; const AValue: TDateTime);
-    // procedure WhereParamByProp_SetValueAsFloat(const AProp: IioProperty; const AValue: Double);
+    procedure WhereParamByProp_SetValue(const AProp: IioProperty; const AValue: Variant);
+    procedure WhereParamByProp_SetValueAsDateTime(const AProp: IioProperty; const AValue: TDateTime);
+    procedure WhereParamByProp_SetValueAsFloat(const AProp: IioProperty; const AValue: Double);
     procedure WhereParamObjID_SetValue(const AContext: IioContext);
     procedure WhereParamObjVersion_SetValue(const AContext: IioContext);
 

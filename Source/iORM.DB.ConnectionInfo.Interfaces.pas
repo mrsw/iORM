@@ -10,6 +10,7 @@ uses
   iORM.DB.Sql.DataConverter.Interfaces,
   iORM.DBBuilder.Strategy.Base,
   iORM.DBBuilder.SqlGenerator.Base,
+  iORM.DBBuilder.DBAnalyzer,
   iORM.DB.SQL.Generator.Interfaces
 
   ;
@@ -25,6 +26,7 @@ type
     function GetKeyGenerationTime: TioKeyGenerationTime;
     function GetQuotedIdentifiers: Boolean;
     function GetForceAlterSchemaTables: boolean;
+    function GetDBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef;
     function GetDBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
     function GetDBBuilderStrategy: TioDBBuilderStrategyRef;
     function GetSqlDataConverter: IioSqlDataConverter;
@@ -32,6 +34,7 @@ type
     procedure SetForceAlterSchemaTables(const Value: boolean);
     property CharSet: String read GetCharSet;
     property Collation: String read GetCollation;
+    property DBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef read GetDBBuilderDBAnalyzer;
     property DBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef read GetDBBuilderSqlGenerator;
     property DBBuilderStrategy: TioDBBuilderStrategyRef read GetDBBuilderStrategy;
     property ForceAlterSchemaTables: boolean read GetForceAlterSchemaTables write SetForceAlterSchemaTables;

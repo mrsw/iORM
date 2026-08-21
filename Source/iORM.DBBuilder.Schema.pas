@@ -42,104 +42,52 @@ type
 
   TioDBBuilderSchema = class(TInterfacedObject, IioDBBuilderSchema)
   private
-    FQuotedIdentifiers: boolean;
-    FCharSet: String;
-    FCollation: string;
-    FConnectionDefName: String;
     FIndexesEnabled, FForeignKeysEnabled: Boolean;
     FSequences: TioDBBuilderSchemaSequences;
-    FScript: TStrings;
     FStatus: TioDBBuilderStatus;
     FTables: TioDBBuilderSchemaTables;
     FWarnings: TStrings;
-    FNativeDateTime: Boolean;
-    FNativeBoolean: Boolean;
-    FForceAlterSchemaTables: boolean;
+    function GetForeignKeysEnabled: Boolean;
+    function GetIndexesEnabled: Boolean;
+    function GetSequences: TioDBBuilderSchemaSequences;
+    function GetWarnings: TStrings;
+    function GetWarningExists: Boolean;
+    function GetTables: TioDBBuilderSchemaTables;
     // DBExists
     function GetStatus: TioDBBuilderStatus;
     procedure SetStatus(const AValue: TioDBBuilderStatus);
-    function GetCollation: string;
-    function GetQuotedIdentifiers: boolean;
-    function GetNativeBoolean: boolean;
-    function GetNativeDateTime: boolean;
-    function GetForceAlterSchemaTables: boolean;
-  protected
-    property Collation: string read GetCollation;
-    property ForceAlterSchemaTables: boolean read GetForceAlterSchemaTables;
-    property QuotedIdentifiers: boolean read GetQuotedIdentifiers;
-    property NativeDateTime: boolean read GetNativeDateTime;
-    property NativeBoolean: boolean read GetNativeBoolean;
   public
-    constructor Create(const AConnectionDefName: String; const AIndexesEnabled, AForeignKeysEnabled: Boolean);
+    constructor Create({const AConnectionDefName: String; }const AIndexesEnabled, AForeignKeysEnabled: Boolean);
     destructor Destroy; override;
-    function ConnectionDefName: String;
-    function DatabaseFileName: String;
+
     function FindOrCreateTable(const AMap: IioMap): IioDBBuilderSchemaTable;
     function FindTable(const ATableName: String): IioDBBuilderSchemaTable;
-    function ForeignKeysEnabled: Boolean;
-    function IndexesEnabled: Boolean;
     procedure SequenceAddIfNotExists(const ASequenceName: String);
-    function Sequences: TioDBBuilderSchemaSequences;
-    function Script: TStrings;
-    function ScriptIsEmpty: Boolean;
-    function Warnings: TStrings;
-    function WarningExists: Boolean;
-    function Tables: TioDBBuilderSchemaTables;
 
+    property ForeignKeysEnabled: boolean read GetForeignKeysEnabled;
+    property IndexesEnabled: boolean read GetIndexesEnabled;
+    property Sequences: TioDBBuilderSchemaSequences read GetSequences;
+    property Warnings: TStrings read GetWarnings;
+    property WarningExists: boolean read GetWarningExists;
     property Status: TioDBBuilderStatus read GetStatus write SetStatus;
+    property Tables: TioDBBuilderSchemaTables read GetTables;
   end;
 
 implementation
 
 uses
-  System.SysUtils,
-
-  iORM.DBBuilder.Factory,
-  iORM.Exceptions,
-  iORM.ConnectionContainer,
-  iORM.DB.Factory,
-  iORM.DB.Interfaces,
-  iORM.DB.ConnectionInfo.Interfaces
-
-  ;
+  iORM.DBBuilder.Factory, iORM.Exceptions, System.SysUtils, iORM.ConnectionContainer, iORM.DB.Factory;
 
 { TioDBBuilderSchema }
 
-function TioDBBuilderSchema.ConnectionDefName: String;
+constructor TioDBBuilderSchema.Create(const AIndexesEnabled, AForeignKeysEnabled: Boolean);
 begin
-  Result := FConnectionDefName;
-end;
-
-constructor TioDBBuilderSchema.Create(const AConnectionDefName: String; const AIndexesEnabled, AForeignKeysEnabled: Boolean);
-var
-  LConnectionInfo: IioDBConnectionInfo;
-begin
-  FScript := TStringList.Create;
   FSequences := TioDBBuilderSchemaSequences.Create;
   FIndexesEnabled := AIndexesEnabled;
   FForeignKeysEnabled := AForeignKeysEnabled;
   FStatus := stClean;
-  FConnectionDefName := TioDBFActory.ConnectionManager.GetCurrentConnectionNameIfEmpty(AConnectionDefName);
   FWarnings := TStringList.Create;
   FTables := TioDBBuilderSchemaTables.Create;
-
-  // Get database sql related params
-  LConnectionInfo := TioConnectionManager.GetDBConnectionInfo(FConnectionDefName);
-
-  if not Assigned(LConnectionInfo) then
-    raise EioException.Create(ClassName, 'Create', Format('Connection info not found for "%s" connection definition', [FConnectionDefName]));
-
-  FCharSet := LConnectionInfo.CharSet;
-  FCollation := LConnectionInfo.Collation;
-  FForceAlterSchemaTables := LConnectionInfo.ForceAlterSchemaTables;
-  FQuotedIdentifiers := LConnectionInfo.QuotedIdentifiers;
-  FNativeDateTime := LConnectionInfo.NativeDateTime;
-  FNativeBoolean := LConnectionInfo.NativeBoolean;
-end;
-
-function TioDBBuilderSchema.DatabaseFileName: String;
-begin
-  Result := TioConnectionManager.GetDatabaseFileName(FConnectionDefName);
 end;
 
 destructor TioDBBuilderSchema.Destroy;
@@ -147,7 +95,6 @@ begin
   FWarnings.Free;
   FTables.Free;
   FSequences.Free;
-  FScript.Free;
   inherited;
 end;
 
@@ -172,34 +119,9 @@ begin
     Result := nil;
 end;
 
-function TioDBBuilderSchema.ForeignKeysEnabled: Boolean;
+function TioDBBuilderSchema.GetForeignKeysEnabled: Boolean;
 begin
   Result := FForeignKeysEnabled;
-end;
-
-function TioDBBuilderSchema.GetCollation: string;
-begin
-  Result := FCollation;
-end;
-
-function TioDBBuilderSchema.GetForceAlterSchemaTables: boolean;
-begin
-  Result := FForceAlterSchemaTables;
-end;
-
-function TioDBBuilderSchema.GetNativeBoolean: boolean;
-begin
-  Result := FNativeBoolean;
-end;
-
-function TioDBBuilderSchema.GetNativeDateTime: boolean;
-begin
-  Result := FNativeDateTime;
-end;
-
-function TioDBBuilderSchema.GetQuotedIdentifiers: boolean;
-begin
-  Result := FQuotedIdentifiers;
 end;
 
 function TioDBBuilderSchema.GetStatus: TioDBBuilderStatus;
@@ -207,7 +129,7 @@ begin
   Result := FStatus;
 end;
 
-function TioDBBuilderSchema.IndexesEnabled: Boolean;
+function TioDBBuilderSchema.GetIndexesEnabled: Boolean;
 begin
   Result := FIndexesEnabled;
 end;
@@ -215,43 +137,33 @@ end;
 procedure TioDBBuilderSchema.SequenceAddIfNotExists(const ASequenceName: String);
 begin
   if ASequenceName.Trim.IsEmpty then
-    raise EioException.Create(ClassName, 'SequenceAddIfNotExists', Format('Invalid sequence name "%s"', [ASequenceName]));
+    raise EioGenericException.Create(ClassName, 'SequenceAddIfNotExists', Format('Invalid sequence name "%s"', [ASequenceName]));
   if FSequences.IndexOf(ASequenceName) = -1 then
     FSequences.Add(ASequenceName);
 end;
 
-function TioDBBuilderSchema.Sequences: TioDBBuilderSchemaSequences;
+function TioDBBuilderSchema.GetSequences: TioDBBuilderSchemaSequences;
 begin
   Result := FSequences;
 end;
 
 procedure TioDBBuilderSchema.SetStatus(const AValue: TioDBBuilderStatus);
 begin
-  if AValue > FStatus then
-    FStatus := AValue;
+//  if AValue > FStatus then  // Carlo Marona (2025-10-20): Why?
+  FStatus := AValue;
 end;
 
-function TioDBBuilderSchema.Script: TStrings;
-begin
-  Result := FScript;
-end;
-
-function TioDBBuilderSchema.ScriptIsEmpty: Boolean;
-begin
-  Result := FScript.Count = 0;
-end;
-
-function TioDBBuilderSchema.Tables: TioDBBuilderSchemaTables;
+function TioDBBuilderSchema.GetTables: TioDBBuilderSchemaTables;
 begin
   Result := FTables;
 end;
 
-function TioDBBuilderSchema.Warnings: TStrings;
+function TioDBBuilderSchema.GetWarnings: TStrings;
 begin
   Result := FWarnings;
 end;
 
-function TioDBBuilderSchema.WarningExists: Boolean;
+function TioDBBuilderSchema.GetWarningExists: Boolean;
 begin
   Result := FWarnings.Count > 0;
 end;

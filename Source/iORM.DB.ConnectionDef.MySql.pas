@@ -41,6 +41,7 @@ type
     property Port;
     property Server;
     property UserName;
+    property SynchroStrategy_Client;
     // Events
     property OnAfterCreateOrAlterDB;
     property OnBeforeCreateOrAlterDB;
@@ -58,9 +59,8 @@ uses
   iORM.DBBuilder.Factory,
   iORM.DB.ConnectionInfo,
   iORM.DB.Types,
-  iORM.Strategy.DB,
+  iORM.PersistenceStrategy.DB,
   iORM.DB.MySql.SqlDataConverter,
-  iORM.DBBuilder.Strategy.WithAlterTable,
   iORM.DBBuilder.SqlGenerator.MySql,
   iORM.DB.MySql.SqlGenerator
 
@@ -73,14 +73,17 @@ function TioMySQLConnectionDef.BuildConnectionInfo: IioConnectionInfo;
 var
   LConnectionInfo: TioDBConnectionInfo;
 begin
+  // NB: MySQL doesn't have a dedicated DBBuilder Strategy/DBAnalyzer implementation yet
+  //     (auto create/alter DB schema is not available for this connection type).
   LConnectionInfo := TioDBConnectionInfo.Create(
     ConnectionName,
     Persistent,
-    TioStrategyDB,
+    TioPersistenceStrategyDB,
     TioSqlDataConverterMySql.Create(QuotedIdentifiers, False, True, CharSet, Collation),
-    TioDBBuilderStrategyWithAlter,
+    nil,
     TioSqlGeneratorMySql,
-    TioDBBuilderSqlGenMySql
+    TioDBBuilderSqlGenMySql,
+    nil
   );
 
   LConnectionInfo.CharSet := CharSet;

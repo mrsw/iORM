@@ -35,61 +35,108 @@ unit iORM.Http.Interfaces;
 
 interface
 
-  // All the interfaces declared here are moved on iORM.DB.Interfacex to avoi
-  //  a circular reference error (IioHttpRequestBody, IioHttpResponseBody)
-
 uses
   System.Classes,
   System.JSON,
+  iORM.CommonTypes,
   iORM.DB.SQL.Destination.Interfaces,
   iORM.Where.Interfaces
 
   ;
 
+const
 
+  HTTP_METHOD_NAME_COUNT = 'Count';
+  HTTP_METHOD_NAME_DELETE = 'Delete';
+  HTTP_METHOD_NAME_DELETELIST = 'DeleteList';
+  HTTP_METHOD_NAME_DELETEOBJECT = 'DeleteObject';
+  HTTP_METHOD_NAME_DOSYNCHRONIZATION = 'DoSynchronization';
+  HTTP_METHOD_NAME_LOADDATASET = 'LoadDataSet';
+  HTTP_METHOD_NAME_LOADLIST = 'LoadList';
+  HTTP_METHOD_NAME_LOADOBJECT = 'LoadObject';
+  HTTP_METHOD_NAME_MAX = 'Max';
+  HTTP_METHOD_NAME_MIN = 'Min';
+  HTTP_METHOD_NAME_PERSISTLIST = 'PersistList';
+  HTTP_METHOD_NAME_PERSISTOBJECT = 'PersistObject';
+  HTTP_METHOD_NAME_SQLDESTEXECUTE = 'SQLDestExecute';
+  HTTP_METHOD_NAME_SQLDESTLOADDATASET = 'SQLDestLoadDataSet';
+  HTTP_METHOD_NAME_TEST = 'Test';
 
 type
   IioHttpRequestBody = interface
     ['{83DE9ECE-47EA-4814-B40E-3E39FAA210A2}']
     procedure Clear;
-    function ToJSONObject: TJSONObject;
-    // Where
-    procedure SetWhere(const Value: IioWhere);
-    function GetWhere: IioWhere;
-    property Where: IioWhere read GetWhere write SetWhere;
-    // SQLDestination
-    procedure SetSQLDestination(const Value: IioSQLDestination);
-    function GetSQLDestination: IioSQLDestination;
-    property SQLDestination: IioSQLDestination read GetSQLDestination write SetSQLDestination;
-    // DataObject
-    procedure SetDataObject(const Value: TObject);
-    function GetDataObject: TObject;
-    property DataObject: TObject read GetDataObject write SetDataObject;
-    // RelationPropertyName
-    procedure SetRelationPropertyName(const Value: String);
-    function GetRelationPropertyName: String;
-    property RelationPropertyName: String read GetRelationPropertyName write SetRelationPropertyName;
-    // RelationOID
-    procedure SetRelationOID(const Value: Integer);
-    function GetRelationOID: Integer;
-    property RelationOID: Integer read GetRelationOID write SetRelationOID;
-    // BlindInsert
-    procedure SetBlindInsert(const Value: Boolean);
-    function GetBlindInsert: Boolean;
-    property BlindInsert: Boolean read GetBlindInsert write SetBlindInsert;
-  end;
-
-  IioHttpResponseBody = interface
-    ['{E5A14525-308F-4877-99B7-C270D691FC6D}']
-    function ToJSONObject: TJSONObject;
+    function ToJSONText: String;
+    // BlindLevel
+    procedure SetBlindLevel(const Value: Byte);
+    function GetBlindLevel: Byte;
+    property BlindLevel: Byte read GetBlindLevel write SetBlindLevel;
+    // IntentType
+    procedure SetIntentType(const Value: TioPersistenceIntentType);
+    function GetIntentType: TioPersistenceIntentType;
+    property IntentType: TioPersistenceIntentType read GetIntentType write SetIntentType;
     // JSONDataValue
     procedure SetJSONDataValue(const Value: TJSONValue);
     function GetJSONDataValue: TJSONValue;
     property JSONDataValue: TJSONValue read GetJSONDataValue write SetJSONDataValue;
-    // DataObject
-    procedure SetDataObject(const Value: TObject);
-    function GetDataObject: TObject;
-    property DataObject: TObject read GetDataObject write SetDataObject;
+    // JSONDataValueAsObject
+    procedure SetJSONDataValueAsObject(const AObj: TObject);
+    function GetJSONDataValueAsObject: TObject;
+    property JSONDataValueAsObject: TObject read GetJSONDataValueAsObject write SetJSONDataValueAsObject;
+    // MethodName
+    procedure SetMethodName(const Value: String);
+    function GetMethodName: String;
+    property MethodName: String read GetMethodName write SetMethodName;
+    // RelationOID
+    procedure SetRelationOID(const Value: Integer);
+    function GetRelationOID: Integer;
+    property RelationOID: Integer read GetRelationOID write SetRelationOID;
+    // RelationPropertyName
+    procedure SetRelationPropertyName(const Value: String);
+    function GetRelationPropertyName: String;
+    property RelationPropertyName: String read GetRelationPropertyName write SetRelationPropertyName;
+    // SQLDestination
+    procedure SetSQLDestination(const Value: IioSQLDestination);
+    function GetSQLDestination: IioSQLDestination;
+    property SQLDestination: IioSQLDestination read GetSQLDestination write SetSQLDestination;
+    // UserID
+    procedure SetUserID(const Value: Integer);
+    function GetUserID: Integer;
+    property UserID: Integer read GetUserID write SetUserID;
+    // UserName
+    procedure SetUserName(const Value: String);
+    function GetUserName: String;
+    property UserName: String read GetUserName write SetUserName;
+    // UserToken
+    procedure SetUserToken(const Value: String);
+    function GetUserToken: String;
+    property UserToken: String read GetUserToken write SetUserToken;
+    // Where
+    procedure SetWhere(const Value: IioWhere);
+    function GetWhere: IioWhere;
+    property Where: IioWhere read GetWhere write SetWhere;
+  end;
+
+  IioHttpResponseBody = interface
+    ['{E5A14525-308F-4877-99B7-C270D691FC6D}']
+    function ExceptionOccurred: Boolean;
+    function ToJSONText: String;
+    // ExceptionClassName
+    procedure SetExceptionClassName(const Value: String);
+    function GetExceptionClassName: String;
+    property ExceptionClassName: String read GetExceptionClassName write SetExceptionClassName;
+    // ExceptionMessage
+    procedure SetExceptionMessage(const Value: String);
+    function GetExceptionMessage: String;
+    property ExceptionMessage: String read GetExceptionMessage write SetExceptionMessage;
+    // JSONDataValue
+    procedure SetJSONDataValue(const Value: TJSONValue);
+    function GetJSONDataValue: TJSONValue;
+    property JSONDataValue: TJSONValue read GetJSONDataValue write SetJSONDataValue;
+    // JSONDataValueAsObject
+    procedure SetJSONDataValueAsObject(const AObj: TObject);
+    function GetJSONDataValueAsObject: TObject;
+    property JSONDataValueAsObject: TObject read GetJSONDataValueAsObject write SetJSONDataValueAsObject;
     // Stream
     function GetStream: TStream;
     property Stream: TStream read GetStream;

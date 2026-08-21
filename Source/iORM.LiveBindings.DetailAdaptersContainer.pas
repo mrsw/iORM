@@ -116,6 +116,14 @@ var
   LMasterProperty: IioProperty;
   LNewAdapter: IioContainedBindSourceAdapter;
 begin
+  // If an adapter for this property was already created (e.g. by ForceDetailAdaptersCreation
+  // while a detail presenter's own _CreateAdapter is still on the call stack), return the
+  // existing instance to avoid a duplicate-key error in FDetailAdapters.
+  if FDetailAdapters.ContainsKey(AMasterPropertyName) then
+  begin
+    Result := FDetailAdapters.Items[AMasterPropertyName].AsActiveBindSourceAdapter;
+    Exit;
+  end;
   // Retrieve MasterContext and MasterProperty
   LMap := TioMapContainer.GetMap(AMasterClassName);
   LMasterProperty := LMap.GetProperties.GetPropertyByName(AMasterPropertyName);
@@ -126,7 +134,7 @@ begin
     rtHasMany, rtEmbeddedHasMany:
       LNewAdapter := TioLiveBindingsFactory.ContainedListBindSourceAdapter(AOwner, LMasterProperty, AWhere);
     else
-      raise EioException.Create(Self.ClassName + ': Relation not found');
+      raise EioGenericException.Create(Self.ClassName + ': Relation not found');
   end;
   // Set the MasterAdapterConatainer reference (Self)
   LNewAdapter.SetMasterAdaptersContainer(Self);
@@ -167,7 +175,7 @@ begin
   begin
     if not Assigned(LBindSourceAdapter) then
       Continue;
-    AWhereDetailsContainer.AddOrUpdate(LBindSourceAdapter.GetMasterPropertyName, LBindSourceAdapter.GetioWhere);
+    AWhereDetailsContainer.AddOrUpdate(LBindSourceAdapter.GetMasterPropertyName, LBindSourceAdapter.GetWhere);
   end;
 end;
 

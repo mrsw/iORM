@@ -40,6 +40,7 @@ type
     property Persistent;
     property Pooled;
     property QuotedIdentifiers default False;
+    property SynchroStrategy_Client;
     // Events
     property OnAfterCreateOrAlterDB;
     property OnBeforeCreateOrAlterDB;
@@ -53,13 +54,14 @@ uses
 
   iORM,
   iORM.ConnectionContainer,
-  iORM.Strategy.DB,
+  iORM.PersistenceStrategy.DB,
   iORM.DB.Types,
   iORM.DB.ConnectionInfo,
   iORM.DB.SqLite.SqlDataConverter,
   iORM.DBBuilder.Factory,
-  iORM.DBBuilder.Strategy.WithoutAlterTable,
+  iORM.DBBuilder.Strategy.SqLite,
   iORM.DBBuilder.SqlGenerator.SqLite,
+  iORM.DBBuilder.DBAnalyzer.SqLite,
   iORM.DB.SqLite.SqlGenerator
 
   ;
@@ -73,11 +75,12 @@ begin
   LConnectionInfo := TioDBConnectionInfo.Create(
     ConnectionName,
     Persistent,
-    TioStrategyDB,
+    TioPersistenceStrategyDB,
     TioSqlDataConverterSqLite.Create(QuotedIdentifiers, False, False, CharSet, Collation),
-    TioDBBuilderStrategyWithoutAlter,
+    TioDBBuilderStrategySqLite,
     TioSqlGeneratorSqLite,
-    TioDBBuilderSqlGenSQLite
+    TioDBBuilderSqlGenSQLite,
+    TioDBBuilderDBAnalyzerSqLite
   );
 
   LConnectionInfo.CharSet := CharSet;

@@ -4,9 +4,7 @@ interface
 
 uses
   System.Classes,
-//  iORM.DB.Interfaces,
   iORM.CommonTypes,
-//  iORM.DBBuilder.Interfaces,
   iORM.ConnectionDef,
   iORM.ConnectionInfo.Interfaces
 
@@ -23,7 +21,6 @@ type
     FUserName: String;
   protected
     function BuildConnectionInfo: IioConnectionInfo; override;
-    procedure InitConnectionDef; override;
   public
     constructor Create(AOwner: TComponent); override;
   published
@@ -32,6 +29,7 @@ type
     property Password: String read FPassword write FPassword;
     property Persistent default True;
     property UserName: String read FUserName write FUserName;
+    property SynchroStrategy_Client;
   end;
 
 
@@ -39,7 +37,7 @@ implementation
 
 uses
   iORM.ConnectionContainer,
-  iORM.Strategy.Http,
+  iORM.PersistenceStrategy.Http,
   iORM.Http.ConnectionInfo
 
   ;
@@ -50,23 +48,16 @@ function TioHttpConnectionDef.BuildConnectionInfo: IioConnectionInfo;
 var
   LConnectionInfo: TioHTTPConnectionInfo;
 begin
-  LConnectionInfo := TioHttpConnectionInfo.Create(ConnectionName, Persistent, BaseURL, TioStrategyHttp);
+  LConnectionInfo := TioHttpConnectionInfo.Create(ConnectionName, Persistent, BaseURL, TioPersistenceStrategyHttp);
   LConnectionInfo.UserName := UserName;
   LConnectionInfo.Password := Password;
+  Result := LConnectionInfo;
 end;
 
 constructor TioHttpConnectionDef.Create(AOwner: TComponent);
 begin
   inherited;
   Persistent := True;
-end;
-
-procedure TioHttpConnectionDef.InitConnectionDef;
-begin
-  inherited;
-
-  // Completare Carlo
-//  TioConnectionManager.NewHttpConnection(BaseURL, AsDefault, Persistent, Name);
 end;
 
 end.

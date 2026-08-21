@@ -1,4 +1,4 @@
-{
+ï»¿{
   ****************************************************************************
   *                                                                          *
   *           iORM - (interfaced ORM)                                        *
@@ -47,6 +47,7 @@ uses
   iORM.DB.ConnectionInfo.Interfaces,
   iORM.Http.ConnectionInfo.Interfaces,
   iORM.DB.ConnectionDef.Interfaces,
+  iORM.SynchroStrategy.Interfaces,
   {$IFDEF MSWINDOWS}
   iORM.DB.ConnectionMonitor
   {$ENDIF}
@@ -57,21 +58,21 @@ type
   // IL connection manager ha il compito di mantenere i parametri delle connessioni impostate all'avvio
   // dell'applicazione per una loro successiva istanziazione e di gestione del connection pooling
   // se richiesto.
-  // In realtà questa classe utilizza il TFDManager fornito da FireDAC e non fa molto altro
+  // In realtï¿½ questa classe utilizza il TFDManager fornito da FireDAC e non fa molto altro
   // se non aggiungere un campo per mantenere un riferimento al nome della ConnectionDef
-  // di default. Una gestione di una connessione di default mi serviva perchè volevo fare in modo che NON
-  // fosse necessario specificare esplicitamente una ConnectionDef (con un attribute) per ogni classe/entità
+  // di default. Una gestione di una connessione di default mi serviva perchï¿½ volevo fare in modo che NON
+  // fosse necessario specificare esplicitamente una ConnectionDef (con un attribute) per ogni classe/entitï¿½
   // e quindi ho deciso di mantenere un riferimento al nome della connectionDef di dafault in modo che per tutte le classi
   // che non indicano una connection esplicitamente utilizzino quella di default e quindi anche che normalmente nelle applicazioni
-  // che utilizzano una sola ConnectionDef non è necessario specificare nulla nella dichiarazione delle classi perchè
+  // che utilizzano una sola ConnectionDef non ï¿½ necessario specificare nulla nella dichiarazione delle classi perchï¿½
   // tanto utilizzano automaticamente la ConnectionDef di default (l'unica).
 
   // NB: Mauri 08/07/2023: Modifico FCurrentConnectionName e FPerThreadCurrentConnectionName in modo che oltre al nome della connessione
-  // corrente memorizzi anche uno "User" sotto forma di stringa e uno "UserID" sotto forma di intero più che altro. In realtà forse
-  // sarebbe meglio creare una sorta di oggetto sessione o LogOn, magari in futuro lo sposterò ma per ora, per fare la parte ETM
-  // e per il salvataggio eventuale di quale utente ha operato sulle entities va bene così.
+  // corrente memorizzi anche uno "User" sotto forma di stringa e uno "UserID" sotto forma di intero piï¿½ che altro. In realtï¿½ forse
+  // sarebbe meglio creare una sorta di oggetto sessione o LogOn, magari in futuro lo sposterï¿½ ma per ora, per fare la parte ETM
+  // e per il salvataggio eventuale di quale utente ha operato sulle entities va bene cosï¿½.
 
-  TioCurrentConnectionInfo = class(TINterfacedObject, IioCurrentConnectionInfo)
+  TioCurrentConnectionInfo = class(TInterfacedObject, IioCurrentConnectionInfo)
   strict private
     FCurrentConnectionName: String;
     FCurrentUserName: String;
@@ -98,7 +99,7 @@ type
     class var FCurrentConnectionInfo: IioCurrentConnectionInfo;
     class var FPerThreadCurrentConnectionName: TioPerThreadCurrentConnectionName;
     class var FConnectionManagerContainer: TioConnectionManagerContainer;
-    // NB: Questo container in realtà contiene solo il tipo di DB (cdtFirebird, cdtSQLite ecc.ecc.) in modo da poter fare dei confronti veloci nelle factory e per non dipendere direttamente dal DriverID delle connectionDef di FireDAC
+    // NB: Questo container in realtï¿½ contiene solo il tipo di DB (cdtFirebird, cdtSQLite ecc.ecc.) in modo da poter fare dei confronti veloci nelle factory e per non dipendere direttamente dal DriverID delle connectionDef di FireDAC
     class var FShowWaitProc: TProc;
     class var FHideWaitProc: TProc;
     class function CheckConnectionName(AConnectionName: String): String;
@@ -107,18 +108,6 @@ type
     class procedure FreeInternalContainer;
   public
     class function NewConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
-//    class function NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
-//      const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//    class function NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//{$IFNDEF ioDelphiProfessional}
-//    class function NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
-//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//{$ENDIF}
-//    class function NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-//      const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//    class procedure NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
-//      const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
     class function GetCurrentConnectionDef: IIoConnectionDef;
     class function GetConnectionDefByName(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
     class function IsEmptyConnectionName(const AConnectionName: String): Boolean;
@@ -129,6 +118,10 @@ type
     class function GetConnectionInfo(AConnectionName: String): IioConnectionInfo;
     class function GetDBConnectionInfo(AConnectionName: String): IioDBConnectionInfo;
     class function GetHTTPConnectionInfo(AConnectionName: String): IioHTTPConnectionInfo;
+    class procedure ClearConnectionInfoSynchroStrategy(AConnectionName: String);
+    class function GetSynchroStrategy_Client(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IioSynchroStrategy_Client;
+    class procedure SetShowWaitProc(const AShowWaitProc: TProc);
+    class procedure SetHideWaitProc(const AHideWaitProc: TProc);
     class procedure SetShowHideWaitProc(const AShowWaitProc: TProc; const AHideWaitProc: TProc);
     class procedure ShowWaitProc;
     class procedure HideWaitProc;
@@ -148,17 +141,17 @@ type
     class procedure _Unlock;
   end;
 
-  // Il ConnectionContainer contiene le connessioni attive in un dato momento, cioè quelle
+  // Il ConnectionContainer contiene le connessioni attive in un dato momento, cioï¿½ quelle
   // connections che sono effettivamente in uso al momento; il loro ciclo di vita (delle connessioni)
   // coincide con il ciclo della transazion in essere sulla connessione stessa, quando la transazione
   // termina (con un commit/rollback) anche la connessione viene elimimata.
-  // Le connessioni sono separate per thread in modo da predisporeìle fin da subito ad eventuali sviluppi in
+  // Le connessioni sono separate per thread in modo da predisporeï¿½le fin da subito ad eventuali sviluppi in
   // senso multithreading.
   // NB: Questa classe non gestisce l'eventuale connection pooling e non contiene i parametri della/e connesioni
-  // da creare ma è semplicemente un repository delle sole connessioni in uso in modo che chiamate ricorsive
+  // da creare ma ï¿½ semplicemente un repository delle sole connessioni in uso in modo che chiamate ricorsive
   // all'ORM all'interno di una singola operazione (ad esempio quando carichiamo una classe che ha al suo interno
-  // proprietà con relazioni il caricamento degli oggetti dettaglio avviene con una chiamata ricorsiva all'ORM
-  // e questa chicìamata deve svolgersi all'interno della stessa transazione del master e quindi con la stessa connection)
+  // proprietï¿½ con relazioni il caricamento degli oggetti dettaglio avviene con una chiamata ricorsiva all'ORM
+  // e questa chicï¿½amata deve svolgersi all'interno della stessa transazione del master e quindi con la stessa connection)
   // possano accedere allo stesso oggetto connection (via factory).
   TioInternalContainerType = TDictionary<String, IioConnection>;
   TioConnectionContainerRef = class of TioConnectionContainer;
@@ -221,16 +214,16 @@ begin
   _Lock;
   try
     // Remove the reference to the connection
-    // NB: Viene richiamato alla distruzione di una connessione perchè altrimenti avrei un riferimento incrociato
+    // NB: Viene richiamato alla distruzione di una connessione perchï¿½ altrimenti avrei un riferimento incrociato
     // tra la connessione che, attraverso il proprio QueryContainer, manteine un riferimento a tutte le query
     // che sono state preparate ela query che mantiene un riferimento alla connessione al suo interno; in pratica
-    // questo causava molti memory leaks perchè questi oggetti rimanevano in vita perenne in quanto si sostenevano
+    // questo causava molti memory leaks perchï¿½ questi oggetti rimanevano in vita perenne in quanto si sostenevano
     // a vicenda e rendevano inefficace il Reference Count
     // Completare Carlo
     if AConnection.IsDBConnection then
       (AConnection as IioConnectionDB).CleanQueryConnectionsRef;
-    // RImuove la connessione causandone anche la distruzione perchè a questo punto non c'è
-    // più alcun riferimento ad essa.
+    // RImuove la connessione causandone anche la distruzione perchï¿½ a questo punto non c'ï¿½
+    // piï¿½ alcun riferimento ad essa.
     FContainer.Remove(Self.ConnectionNameToContainerKey(AConnection.GetConnectionInfo.ConnectionName));
   finally
     _Unlock;
@@ -242,10 +235,10 @@ var
   AConnection: IioConnection;
 begin
   // Remove the reference to the connection
-  // NB: Viene richiamato alla distruzione di una connessione perchè altrimenti avrei un riferimento incrociato
+  // NB: Viene richiamato alla distruzione di una connessione perchï¿½ altrimenti avrei un riferimento incrociato
   // tra la connessione che, attraverso il proprio QueryContainer, manteine un riferimento a tutte le query
   // che sono state preparate ela query che mantiene un riferimento alla connessione al suo interno; in pratica
-  // questo causava molti memory leaks perchè questi oggetti rimanevano in vita perenne in quanto si sostenevano
+  // questo causava molti memory leaks perchï¿½ questi oggetti rimanevano in vita perenne in quanto si sostenevano
   // a vicenda e rendevano inefficace il Reference Count
   for AConnection in Self.FContainer.Values do
     Self.FreeConnection(AConnection);
@@ -279,20 +272,33 @@ class function TioConnectionManager.CheckConnectionName(AConnectionName: String)
 var
   LConnectionInfo: IioConnectionInfo;
 begin
-  // NB: Lasciare anche se il parametro è già defaultizzato perchè in alcune circostanze serve
+  // NB: Lasciare anche se il parametro ï¿½ giï¿½ defaultizzato perchï¿½ in alcune circostanze serve
   if IsEmptyConnectionName(AConnectionName) then
     Result := IO_CONNECTIONDEF_DEFAULTNAME
   else
     Result := AConnectionName;
-  // Check and get the ConnectionIfo instance relative to the ConnectionName
+  // Check and get the ConnectionInfo instance relative to the ConnectionName
   if FConnectionManagerContainer.ContainsKey(Result) then
     LConnectionInfo := FConnectionManagerContainer.Items[Result]
   else
-    raise EioException.Create(Self.ClassName + ': ConnectionInfo (TioConnectionInfo) for "' + Result + '" not found!');
-  // if the connection is of type then also check if it is present in the FireDAC's ConnectionDefs
-  // Completare Carlo
-//  if (LConnectionInfo.ConnectionType <> TioConnectionType.ctHTML) and not Assigned(FDManager.ConnectionDefs.FindConnectionDef(Result)) then
-//    raise EioException.Create(Self.ClassName + ': Connection params definition "' + Result + '" not found!');
+    raise EioGenericException.Create(Self.ClassName + ': ConnectionInfo (TioConnectionInfo) for "' + Result + '" not found!');
+  // if the connection is a DB connection then also check if it is present in the FireDAC's ConnectionDefs
+  if Supports(LConnectionInfo, IioDBConnectionInfo) and not Assigned(FDManager.ConnectionDefs.FindConnectionDef(Result)) then
+    raise EioGenericException.Create(Self.ClassName + ': Connection params definition "' + Result + '" not found!');
+end;
+
+class procedure TioConnectionManager.ClearConnectionInfoSynchroStrategy(AConnectionName: String);
+begin
+  _Lock;
+  try
+    // If desired ConnectionName is empty then get then Default one.
+    AConnectionName := GetCurrentConnectionNameIfEmpty(AConnectionName);
+    // Reset the ConnectionInfo.SynchroStrategy property
+    if FConnectionManagerContainer.ContainsKey(AConnectionName) then
+      FConnectionManagerContainer[AConnectionName].SynchroStrategy := nil;
+  finally
+    _Unlock;
+  end;
 end;
 
 class procedure TioConnectionManager.CreateInternalContainer;
@@ -319,7 +325,7 @@ begin
     Result := FDManager.ConnectionDefs.FindConnectionDef(AConnectionName);
     // Connection not found
     if not Assigned(Result) then
-      raise EioException.Create(Self.ClassName + ': ConnectionDef not found.');
+      raise EioGenericException.Create(Self.ClassName + ': ConnectionDef not found.');
   finally
     _Unlock;
   end;
@@ -333,7 +339,25 @@ begin
     AConnectionName := GetCurrentConnectionNameIfEmpty(AConnectionName);
     // Return the desired connection type
     if not FConnectionManagerContainer.TryGetValue(AConnectionName, Result) then
-      raise EioException.Create(Self.ClassName, 'GetConnectionInfo',
+      raise EioGenericException.Create(Self.ClassName, 'GetConnectionInfo',
+        Format('Connection named "%s" not found.'#13#13'It could be that It has not been defined or that its registration in the "connection manager" has not yet taken place (sequence problem, you are trying to use the connection before this has registered).',
+        [AConnectionName]));
+  finally
+    _Unlock;
+  end;
+end;
+
+class function TioConnectionManager.GetSynchroStrategy_Client(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IioSynchroStrategy_Client;
+begin
+  _Lock;
+  try
+    // If desired ConnectionName is empty then get then Default one.
+    AConnectionName := GetCurrentConnectionNameIfEmpty(AConnectionName);
+    // Return the desired info or raise an exception if the connection name was not found
+    if FConnectionManagerContainer.ContainsKey(AConnectionName) then
+      Result := FConnectionManagerContainer.Items[AConnectionName].SynchroStrategy
+    else
+      raise EioGenericException.Create(Self.ClassName, 'GetSynchroStrategy_Client',
         Format('Connection named "%s" not found.'#13#13'It could be that It has not been defined or that its registration in the "connection manager" has not yet taken place (sequence problem, you are trying to use the connection before this has registered).',
         [AConnectionName]));
   finally
@@ -452,7 +476,7 @@ end;
 
 class procedure TioConnectionManager.ThreadUseUser(AUserName: String);
 begin
-  Self.ThreadUseUser(IO_CURRENTUSERINFO_ID_EMPTY, AUserName);
+  Self.ThreadUseUser(IO_INTEGER_NULL_VALUE, AUserName);
 end;
 
 class procedure TioConnectionManager.ThreadUseUser(AUserID: Integer; AUserName: String);
@@ -523,92 +547,11 @@ begin
   end;
 end;
 
-//class function TioConnectionManager.NewFirebirdConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String;
-//  const AAsDefault: Boolean = True; const APersistent: Boolean = False; const APooled: Boolean = False;
-//  const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//begin
-//  _Lock;
-//  try
-//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
-//    Result.Params.DriverID := 'FB';
-//    Result.Params.Values['Server'] := AServer;
-//    Result.Params.Database := ADatabase;
-//    Result.Params.UserName := AUserName;
-//    Result.Params.Password := APassword;
-//    Result.Params.Values['Protocol'] := 'TCPIP';
-//    if ACharSet <> '' then
-//      Result.Params.Values['CharacterSet'] := ACharSet;
-//    // Add the connection type to the internal container
-////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctFirebird, APersistent,
-////      kgtBeforeInsert, ACharSet, '', False, Result.Params));
-//  finally
-//    _Unlock
-//  end;
-//end;
-
-//class function TioConnectionManager.NewMySQLConnectionDef(const AServer, ADatabase, AUserName, APassword, ACharSet: String; const AAsDefault: Boolean = True;
-//  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//begin
-//  _Lock;
-//  try
-//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
-//    Result.Params.DriverID := 'MySQL';
-//    Result.Params.Values['Server'] := AServer;
-//    Result.Params.Database := ADatabase;
-//    Result.Params.UserName := AUserName;
-//    Result.Params.Password := APassword;
-//    if ACharSet <> '' then
-//      Result.Params.Values['CharacterSet'] := ACharSet;
-//    // Add the connection type to the internal container
-////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctMySQL, APersistent,
-////      kgtUndefined));
-//  finally
-//    _Unlock;
-//  end;
-//end;
-
-// Completare Carlo
-//class procedure TioConnectionManager.NewHttpConnection(const ABaseURL: String; const AAsDefault: Boolean = True; const APersistent: Boolean = True;
-//  const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME);
-//var
-//  LConnectionInfo: TioConnectionInfo;
-//begin
-//  _Lock;
-//  try
-//    // If the AsDefault param is True or this is the first ConnectionDef of the application
-//    // then set it as default
-//    if AAsDefault or (FCurrentConnectionInfo.CurrentConnectionName = '') then
-//      FCurrentConnectionInfo.CurrentConnectionName := AConnectionName;
-//    // Setup the connection info
-//    LConnectionInfo := TioHTTPConnectionInfo.Create(AConnectionName, APersistent, ABaseURL);
-//    // Add the connection type to the internal container
-//    FConnectionManagerContainer.AddOrSetValue(AConnectionName, LConnectionInfo);
-//  finally
-//    _Unlock;
-//  end;
-//end;
-
-//class function TioConnectionManager.NewSQLiteConnectionDef(const ADatabase: String; const AAsDefault: Boolean = True; const APersistent: Boolean = False;
-//  const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//begin
-//  _Lock;
-//  try
-//    Result := Self.NewConnectionDef(AConnectionName, APooled, AAsDefault);
-//    Result.Params.DriverID := 'SQLite';
-//    Result.Params.Database := ADatabase;
-//    Result.Params.Values['FailIfMissing'] := 'False';
-//    // Add the connection type to the internal container
-////    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLite, APersistent, kgtAfterInsert));
-//  finally
-//    _Unlock;
-//  end;
-//end;
-
 class procedure TioConnectionManager.RegisterConnectionDef(const AConnectionName: string;
   const AConnectionInfo: IioConnectionInfo);
 begin
   if not Assigned(AConnectionInfo) then
-    raise EioException.Create(Self.ClassName, 'RegisterConnectionDef',
+    raise EioGenericException.Create(Self.ClassName, 'RegisterConnectionDef',
         Format('Connection info not assigned for connection "%s".', [AConnectionName]));
 
   _Lock;
@@ -619,27 +562,6 @@ begin
     _UnLock;
   end;
 end;
-
-//{$IFNDEF ioDelphiProfessional}
-//
-//class function TioConnectionManager.NewSQLServerConnectionDef(const AServer, ADatabase, AUserName, APassword: String; const AAsDefault: Boolean = True;
-//  const APersistent: Boolean = False; const APooled: Boolean = False; const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
-//begin
-//  _Lock;
-//  try
-//    Result := Self.NewCustomConnectionDef(AConnectionName, APooled, AAsDefault);
-//    Result.Params.DriverID := 'MSSQL';
-//    Result.Params.Values['Server'] := AServer;
-//    Result.Params.Database := ADatabase;
-//    Result.Params.UserName := AUserName;
-//    Result.Params.Password := APassword;
-//    // Add the connection type to the internal container
-//    FConnectionManagerContainer.AddOrSetValue(AConnectionName, TioDBConnectionInfo.Create(AConnectionName, ctSQLServer, APersistent, kgtAfterInsert));
-//  finally
-//    _Unlock;
-//  end;
-//end;
-//{$ENDIF}
 
 class procedure TioConnectionManager.UseConnection(AConnectionName: String);
 begin
@@ -656,7 +578,7 @@ end;
 
 class procedure TioConnectionManager.UseUser(AUserName: String);
 begin
-  Self.UseUser(IO_CURRENTUSERINFO_ID_EMPTY, AUserName);
+  Self.UseUser(IO_INTEGER_NULL_VALUE, AUserName);
 end;
 
 class procedure TioConnectionManager.UseUser(AUserID: Integer; AUserName: String);
@@ -670,12 +592,21 @@ begin
   end;
 end;
 
+class procedure TioConnectionManager.SetHideWaitProc(const AHideWaitProc: TProc);
+begin
+  FHideWaitProc := AHideWaitProc;
+end;
+
 class procedure TioConnectionManager.SetShowHideWaitProc(const AShowWaitProc: TProc; const AHideWaitProc: TProc);
 begin
   FShowWaitProc := AShowWaitProc;
   FHideWaitProc := AHideWaitProc;
 end;
 
+class procedure TioConnectionManager.SetShowWaitProc(const AShowWaitProc: TProc);
+begin
+  FShowWaitProc := AShowWaitProc;
+end;
 { TioCurrentConnectionInfo }
 
 constructor TioCurrentConnectionInfo.Create;

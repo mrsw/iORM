@@ -4,7 +4,8 @@ interface
 
 uses
   System.Classes,
-  iORM.Strategy.Interfaces
+  iORM.PersistenceStrategy.Interfaces,
+  iORM.SynchroStrategy.Interfaces
   ;
 
 
@@ -15,13 +16,16 @@ type
     function GetParams: TStrings;
     function GetPassword: string;
     function GetPersistent: Boolean;
-    function GetStrategy: TioStrategyRef;
+    function GetStrategy: TioPersistenceStrategyRef;
+    function GetSynchroStrategy: IioSynchroStrategy_Client;
     function GetUserName: String;
+    procedure SetSynchroStrategy(const Value: IioSynchroStrategy_Client);
     property ConnectionName: string read GetConnectionName;
     property Params: TStrings read GetParams;
     property Password: string read GetPassword;
     property Persistent: Boolean read GetPersistent;
-    property Strategy: TioStrategyRef read GetStrategy;
+    property Strategy: TioPersistenceStrategyRef read GetStrategy;
+    property SynchroStrategy: IioSynchroStrategy_Client read GetSynchroStrategy write SetSynchroStrategy;
     property UserName: String read GetUserName;
   end;
 

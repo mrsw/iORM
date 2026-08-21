@@ -46,7 +46,7 @@ uses
   FireDAC.Phys,
   FireDAC.DApt,
   FireDAC.UI.Intf,
-{$IFDEF CONSOLE}  // Non più necessaria???
+{$IFDEF CONSOLE}  // Non piï¿½ necessaria???
   FireDAC.ConsoleUI.Wait,
 {$ENDIF}
   FireDAC.Stan.Async,
@@ -104,73 +104,6 @@ uses
 
   ;
 
-//{ TioConnectionSqLite }
-//
-//function TioConnectionBase.AsDBConnection: IioConnectionDB;
-//begin
-//  if not Self.IsDBConnection then
-//    raise EioException.Create(Self.ClassName + '.AsDBConnection: Operation not allowed by this connection type.');
-//end;
-//
-//function TioConnectionBase.AsHttpConnection: IioConnectionHttp;
-//begin
-//  if not Self.IsHttpConnection then
-//    raise EioException.Create(Self.ClassName + '.AsHttpConnection: Operation not allowed by this connection type.');
-//end;
-//
-//procedure TioConnectionBase.Commit;
-//begin
-//  inherited;
-//  Dec(FTransactionCounter);
-//  if FTransactionCounter > 0 then Exit;
-//  DoCommitTransaction;
-//  // Free connection if needed (if not persistent)
-//  if not FConnectionInfo.Persistent then
-//    TioDBFactory.ConnectionContainer.FreeConnection(Self);
-//end;
-//
-//constructor TioConnectionBase.Create(const AConnectionInfo: IioConnectionInfo);
-//begin
-//  inherited Create;
-//  FConnectionInfo := AConnectionInfo;
-//  FTransactionCounter := 0;
-//end;
-//
-//function TioConnectionBase.GetConnectionInfo: IioConnectionInfo;
-//begin
-//  Result := FConnectionInfo;
-//end;
-//
-//function TioConnectionBase.IsDBConnection: Boolean;
-//begin
-//  Result := Supports(FConnectionInfo, IioDBConnectionInfo); // (FConnectionInfo.ConnectionType <> TioConnectionType.ctHTML);
-//end;
-//
-//function TioConnectionBase.IsHttpConnection: Boolean;
-//begin
-//  Result := Supports(FConnectionInfo, IioHTTPConnectionInfo); // (FConnectionInfo.ConnectionType = TioConnectionType.ctHTML);
-//end;
-//
-//procedure TioConnectionBase.Rollback;
-//begin
-//  DoRollbackTransaction;
-//  FTransactionCounter := 0;
-//  // Free connection if needed (if not persistent)
-//  if not FConnectionInfo.Persistent then
-//    TioDBFactory.ConnectionContainer.FreeConnection(Self);
-//end;
-//
-//procedure TioConnectionBase.StartTransaction;
-//begin
-//  inherited;
-//  if FTransactionCounter <= 0 then
-//  begin
-//    DoStartTransaction;
-//    FTransactionCounter := 0;
-//  end;
-//  inc(FTransactionCounter);
-//end;
-
 { TioConnectionDB }
 
 //function TioConnectionDB.AsDBConnection: IioConnectionDB;
@@ -204,9 +137,10 @@ begin
 {$IFDEF CONSOLE}
   FFDGUIxWaitCursor.Provider := 'Console';
 {$ELSE}
-  {$IFDEF ioVCL}
+  {$IFDEF FRAMEWORK_VCL}
     FFDGUIxWaitCursor.Provider := 'Forms';
-  {$ELSE}
+  {$ENDIF}
+  {$IFDEF FRAMEWORK_FMX}
     FFDGUIxWaitCursor.Provider := 'FMX';
   {$ENDIF}
 {$ENDIF}
@@ -283,7 +217,7 @@ begin
   LQuery.Open;
   try
     // NB: SQLite ritorna i current_timestamp come una stringa che poi va convertita in
-    //      TDateTime, invece per gli altri DB non c'è bisogno di questa conversione.
+    //      TDateTime, invece per gli altri DB non c'ï¿½ bisogno di questa conversione.
     if not (GetConnectionInfo as IioDBConnectionInfo).NativeDateTime then
       Result := ISO8601DateTimeToDateTime(LQuery.Fields[0].AsString)
     else

@@ -5,7 +5,7 @@ interface
 uses
   iORM.ConnectionInfo,
   iORM.Http.ConnectionInfo.Interfaces,
-  iORM.Strategy.Interfaces
+  iORM.PersistenceStrategy.Interfaces
 
 
   ;
@@ -17,7 +17,7 @@ type
     FBaseURL: String;
     function GetBaseURL: string;
   public
-    constructor Create(const AConnectionName: String; const APersistent: Boolean; ABaseURL: String; const AStrategy: TioStrategyRef); reintroduce;
+    constructor Create(const AConnectionName: String; const APersistent: Boolean; ABaseURL: String; const AStrategy: TioPersistenceStrategyRef); reintroduce;
 
     property BaseURL: string read GetBaseURL;
   end;
@@ -30,7 +30,7 @@ implementation
 { TioHTTPConnectionInfo }
 
 constructor TioHTTPConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; ABaseURL: String;
-  const AStrategy: TioStrategyRef);
+  const AStrategy: TioPersistenceStrategyRef);
 begin
   inherited Create(AConnectionName, APersistent, AStrategy);
 

@@ -4,7 +4,8 @@ interface
 
 uses
   System.Classes,
-  iORM.Strategy.Interfaces,
+  iORM.PersistenceStrategy.Interfaces,
+  iORM.SynchroStrategy.Interfaces,
   iORM.ConnectionInfo.Interfaces
 
   ;
@@ -13,7 +14,8 @@ uses
 type
   TioConnectionInfo = class(TInterfacedObject, IioConnectionInfo)
   private
-    FStrategy: TioStrategyRef;
+    FStrategy: TioPersistenceStrategyRef;
+    FSynchroStrategy: IioSynchroStrategy_Client;
     FConnectionName: String;
     FPassword: String;
     FPersistent: Boolean;
@@ -22,21 +24,24 @@ type
     function GetConnectionName: string;
     function GetPassword: string;
     function GetPersistent: Boolean;
-    function GetStrategy: TioStrategyRef;
+    function GetStrategy: TioPersistenceStrategyRef;
+    function GetSynchroStrategy: IioSynchroStrategy_Client;
     function GetUserName: String;
     function GetParams: TStrings;
     procedure SetParams(const Value: TStrings);
     procedure SetPassword(const Value: string);
     procedure SetPersistent(const Value: Boolean);
+    procedure SetSynchroStrategy(const Value: IioSynchroStrategy_Client);
     procedure SetUserName(const Value: String);
   public
-    constructor Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioStrategyRef); reintroduce;
+    constructor Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioPersistenceStrategyRef); reintroduce;
     destructor Destroy; override;
     property ConnectionName: string read GetConnectionName;
     property Params: TStrings read GetParams write SetParams;
     property Password: string read GetPassword write SetPassword;
     property Persistent: Boolean read GetPersistent write SetPersistent;
-    property Strategy: TioStrategyRef read GetStrategy;
+    property Strategy: TioPersistenceStrategyRef read GetStrategy;
+    property SynchroStrategy: IioSynchroStrategy_Client read GetSynchroStrategy write SetSynchroStrategy;
     property UserName: String read GetUserName write SetUserName;
   end;
 
@@ -47,7 +52,7 @@ implementation
 
 { TioConnectionInfo }
 
-constructor TioConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioStrategyRef);
+constructor TioConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioPersistenceStrategyRef);
 begin
   inherited Create;
 
@@ -55,8 +60,8 @@ begin
 
   FConnectionName := AConnectionName;
   FPersistent := APersistent;
-  // Completare Carlo
-  FStrategy := AStrategy; //TioStrategyFactory.ConnectionTypeToStrategy(AConnectionType);  { TODO -oCarlo Marona : Check usage }
+  FStrategy := AStrategy;
+  FSynchroStrategy := nil;
 end;
 
 destructor TioConnectionInfo.Destroy;
@@ -69,6 +74,11 @@ end;
 function TioConnectionInfo.GetConnectionName: string;
 begin
   Result := FConnectionName;
+end;
+
+function TioConnectionInfo.GetSynchroStrategy: IioSynchroStrategy_Client;
+begin
+  Result := FSynchroStrategy;
 end;
 
 function TioConnectionInfo.GetParams: TStrings;
@@ -86,7 +96,7 @@ begin
   Result := FPersistent;
 end;
 
-function TioConnectionInfo.GetStrategy: TioStrategyRef;
+function TioConnectionInfo.GetStrategy: TioPersistenceStrategyRef;
 begin
   Result := FStrategy;
 end;
@@ -109,6 +119,11 @@ end;
 procedure TioConnectionInfo.SetPersistent(const Value: Boolean);
 begin
   FPersistent := Value;
+end;
+
+procedure TioConnectionInfo.SetSynchroStrategy(const Value: IioSynchroStrategy_Client);
+begin
+  FSynchroStrategy := Value;
 end;
 
 procedure TioConnectionInfo.SetUserName(const Value: String);

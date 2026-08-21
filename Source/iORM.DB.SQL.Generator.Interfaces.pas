@@ -5,6 +5,7 @@ interface
 uses
   iORM.DB.Query.Interfaces,
   iORM.Context.Interfaces,
+  iORM.Context.Properties.Interfaces,
   iORM.Where.SqlItems.Interfaces,
   iORM.CommonTypes,
   iORM.Context.Map.Interfaces,
@@ -35,9 +36,13 @@ type
     class procedure GenerateSqlExists(const AQuery: IioQuery; const AContext: IioContext); virtual; abstract;
     class procedure GenerateSqlInsert(const AQuery: IioQuery; const AContext: IioContext); virtual;
     class function GenerateSqlJoinSectionItem(const AJoinItem: IioJoinItem): String; virtual;
+    class procedure GenerateSqlMax(const AQuery: IioQuery; const AContext: IioContext; const AProperty: IioProperty); virtual;
+    class procedure GenerateSqlMin(const AQuery: IioQuery; const AContext: IioContext; const AProperty: IioProperty); virtual;
     class procedure GenerateSqlNextID(const AQuery: IioQuery; const AContext: IioContext); virtual; abstract;
     class procedure GenerateSqlSelect(const AQuery: IioQuery; const AContext: IioContext); virtual;
     class procedure GenerateSqlUpdate(const AQuery: IioQuery; const AContext: IioContext); virtual;
+    class procedure GenerateSqlSelectLastObjVersionFromEntity(const AQuery: IioQuery; const AContext: IioContext); virtual;
+    class procedure GenerateSqlSelectLastObjVersionFromETM(const AQuery: IioQuery; const AEtmContext: IioContext); virtual;
     class function GenerateSqlSelectNestedWhere_OLD(const AMap: IioMap; const ANestedCriteria: IioSqlItemCriteria): String; virtual;
   end;
 
@@ -49,7 +54,6 @@ uses
   System.SysUtils,
   System.StrUtils,
   iORM.Context,
-  iORM.Context.Properties.Interfaces,
   iORM.SqlTranslator,
   iORM.Attributes,
   iORM.Exceptions,
@@ -210,7 +214,7 @@ begin
     jtFullOuter:
       Result := 'FULL OUTER JOIN ';
   else
-    raise EioException.Create(Self.ClassName + ': Join type not valid.');
+    raise EioGenericException.Create(Self.ClassName + ': Join type not valid.');
   end;
   // Joined table name
   Result := Result + '[' + AJoinItem.GetJoinClassRef.ClassName + ']';
@@ -256,6 +260,46 @@ begin
   AQuery.SQL.Add(AContext.GetGroupBySql);
   // OrderBy
   AQuery.SQL.Add(AContext.GetOrderBySql);
+end;
+
+class procedure TioSqlGenerator.GenerateSqlMax(const AQuery: IioQuery; const AContext: IioContext; const AProperty: IioProperty);
+begin
+  // Build the query that returns the highest value for the property
+  // -----------------------------------------------------------------
+  // Select
+  AQuery.SQL.Add(Format('SELECT COALESCE(MAX(%s),0) FROM %s', [AProperty.GetSqlFieldName, AContext.GetTable.GetSQL]));
+  // -----------------------------------------------------------------
+end;
+
+class procedure TioSqlGenerator.GenerateSqlMin(const AQuery: IioQuery; const AContext: IioContext; const AProperty: IioProperty);
+begin
+  // Build the query that returns the lowest value for the property
+  // -----------------------------------------------------------------
+  // Select
+  AQuery.SQL.Add(Format('SELECT COALESCE(MIN(%s),0) FROM %s', [AProperty.GetSqlFieldName, AContext.GetTable.GetSQL]));
+  // -----------------------------------------------------------------
+end;
+
+class procedure TioSqlGenerator.GenerateSqlSelectLastObjVersionFromEntity(const AQuery: IioQuery; const AContext: IioContext);
+begin
+  // Build the query text
+  // -----------------------------------------------------------------
+  // Select
+  AQuery.SQL.Add(Format('SELECT %s FROM %s WHERE %s = :%s', [AContext.GetProperties.ObjVersionProperty.GetSqlFieldName, AContext.GetTable.GetSQL,
+    AContext.GetProperties.GetIdProperty.GetSqlFieldName, AContext.GetProperties.GetIdProperty.GetSqlWhereParamName]));
+  // -----------------------------------------------------------------
+end;
+
+class procedure TioSqlGenerator.GenerateSqlSelectLastObjVersionFromETM(const AQuery: IioQuery; const AEtmContext: IioContext);
+begin
+  // Build the query text
+  // -----------------------------------------------------------------
+  // Select
+  AQuery.SQL.Add(Format('SELECT MAX(%s) FROM %s WHERE %s = :%s AND %s = :%s', [AEtmContext.GetProperties.GetPropertyByName('EntityToVersion').GetSqlFieldName,
+    AEtmContext.GetTable.GetSQL, AEtmContext.GetProperties.GetPropertyByName('EntityClassName').GetSqlFieldName,
+    AEtmContext.GetProperties.GetPropertyByName('EntityClassName').GetSqlWhereParamName, AEtmContext.GetProperties.GetPropertyByName('EntityID')
+    .GetSqlFieldName, AEtmContext.GetProperties.GetPropertyByName('EntityID').GetSqlWhereParamName]));
+  // -----------------------------------------------------------------
 end;
 
 class function TioSqlGenerator.GenerateSqlSelectNestedWhere_OLD(const AMap: IioMap; const ANestedCriteria: IioSqlItemCriteria): String;
@@ -348,7 +392,7 @@ var
             end;
           end;
       else
-        raise EioException.Create(ClassName, 'GenerateSqlSelectNestedWhere', Format('Wrong relation type (%s) on property "%s" of class "%s"',
+        raise EioGenericException.Create(ClassName, 'GenerateSqlSelectNestedWhere', Format('Wrong relation type (%s) on property "%s" of class "%s"',
           [TioUtilities.EnumToString<TioRelationType>(LMasterProp.GetRelationType), LMasterProp.GetName, NMasterMap.GetClassName]));
       end;
     end;
@@ -359,7 +403,7 @@ begin
   LDotPos := Pos('.', ANestedCriteria.PropertyName);
   if LDotPos > 0 then
   begin
-    // Ricorda che il parametro "NPreviousBuildingResult" deve essere valorizzato con il GetSqlQualifiedFieldName della proprietà di inizio (es: ORDER.CUSTOMER)
+    // Ricorda che il parametro "NPreviousBuildingResult" deve essere valorizzato con il GetSqlQualifiedFieldName della proprietï¿½ di inizio (es: ORDER.CUSTOMER)
     // Extract the qualified name of the first property in the nested property name
     FQualifiedStartingPropertyName := Copy(ANestedCriteria.PropertyName, 1, LDotPos - 1);
     FQualifiedStartingPropertyName := AMap.GetProperties.GetPropertyByName(FQualifiedStartingPropertyName).GetSqlQualifiedFieldName;
@@ -368,7 +412,7 @@ begin
     Result := Format('(%s)', [Result]);
   end
   else
-    raise EioException.Create(ClassName, 'GenerateSqlSelectNestedWhere', 'Dot char not found on nested property name.');
+    raise EioGenericException.Create(ClassName, 'GenerateSqlSelectNestedWhere', 'Dot char not found on nested property name.');
 end;
 
 class procedure TioSqlGenerator.LoadSqlParamsFromContext(const AQuery: IioQuery; const AContext: IioContext);

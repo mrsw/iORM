@@ -56,7 +56,7 @@ type
   public
     constructor Create(const AConnection: IioConnection; const AScript: TStrings);
     destructor Destroy; override;
-    procedure Execute;
+    function Execute: boolean;
   end;
 
 implementation
@@ -78,7 +78,7 @@ begin
   if Assigned(AConnection) and AConnection.IsDBConnection then
     FScriptComponent.Connection := (AConnection as IioConnectionDB).GetConnection
   else
-    raise EioException.Create(ClassName, 'Create', '"AConnection" parameter must be a DB connection type');
+    raise EioGenericException.Create(ClassName, 'Create', '"AConnection" parameter must be a DB connection type');
 end;
 
 destructor TioFireDACScript.Destroy;
@@ -88,14 +88,18 @@ begin
   inherited;
 end;
 
-procedure TioFireDACScript.Execute;
+function TioFireDACScript.Execute: boolean;
 begin
+  Result := False;
+
   FConnectionComponent.StartTransaction;
   try
     FScriptComponent.ExecuteScript(FScript);
     FConnectionComponent.Commit;
+    Result := True;
   except
     FConnectionComponent.Rollback;
+    raise;
   end;
 end;
 

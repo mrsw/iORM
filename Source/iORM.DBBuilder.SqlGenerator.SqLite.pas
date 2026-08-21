@@ -36,246 +36,149 @@ unit iORM.DBBuilder.SqlGenerator.SqLite;
 interface
 
 uses
-  iORM.DBBuilder.SqlGenerator.Base, iORM.DBBuilder.Interfaces, iORM.Attributes;
+  System.Rtti,
 
-const
-  INVALID_FIELDTYPE_CONVERSIONS = '[text->integer][text->real][text->numeric][text->blob][real->integer][real->blob]' +
-    '[numeric->integer][numeric->blob][blob->real][blob->numeric][blob->integer][blob->text]';
+  iORM.DBBuilder.SqlGenerator.Base,
+  iORM.DBBuilder.Interfaces,
+  iORM.Attributes
+
+  ;
 
 type
-
   TioDBBuilderSqlGenSQLite = class(TioDBBuilderSqlGenBase)
   private
-    procedure CopyDataFromOldToNewTables;
-    procedure CopyDataFromOldToNewTable(const ATable: IioDBBuilderSchemaTable);
     function InternalCreateField(const AField: IioDBBuilderSchemaField): String;
-    procedure RenameAllTablesToOld; // For SQLite, if the DB is to be modified (not created) it renames all tables with "_old"
-    function Table2OldTableName(const ATable: IioDBBuilderSchemaTable): String;
-    function TranslateFieldType(const AField: IioDBBuilderSchemaField): String;
+    function TranslateFieldType(const AField: IioDBBuilderSchemaField; const ReturnTypeNameOnly: boolean = true): String; override;
+  protected
+    function TValueToSql(const AValue: TValue): string; override;
   public
-    procedure ScriptBegin; override;
-    procedure ScriptEnd; override;
-    // Database related methods
-    function DatabaseExists: Boolean; override;
-    procedure CreateDatabase; override;
     // Tables related methods
-    function TableExists(const ATable: IioDBBuilderSchemaTable): Boolean; override;
-    procedure BeginCreateTable(const ATable: IioDBBuilderSchemaTable); override;
-    procedure EndCreateTable(const ATable: IioDBBuilderSchemaTable); override;
-    procedure BeginAlterTable(const ATable: IioDBBuilderSchemaTable); override;
-    procedure EndAlterTable(const ATable: IioDBBuilderSchemaTable); override;
+    function BuildBeginCreateTableSql(const ATable: IioDBBuilderSchemaTable): string; override;
+    function BuildEndCreateTableSql(const ATable: IioDBBuilderSchemaTable): string; override;
+    function BuildBeginAlterTableSql(const ATable: IioDBBuilderSchemaTable): string; override;
+    function BuildEndAlterTableSql(const ATable: IioDBBuilderSchemaTable): string; override;
+    function BuildTableExistsSql(const ATableName: string): string; override;
     // Fields related methods
-    function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean; override;
-    function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): Boolean; override;
-    procedure CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;
-    procedure AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;// Not implented
-    procedure AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char); override;// Not implented
-    // PrimaryKey & other indexes
-    procedure AddPrimaryKey(ATable: IioDBBuilderSchemaTable); override;// Not implented
-    procedure AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex); override;
-    procedure DropAllIndexes; override;
+    function BuildCreateFieldSql(const AField: IioDBBuilderSchemaField): string; override;
+    function BuildAddFieldSql(const AField: IioDBBuilderSchemaField): string; override;
+    function BuildAlterFieldSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string; override;
+    function BuildFieldExistsSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string; override;
+    function BuildFieldModifiedSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string; override;
+    // Indexes related methods
+    function BuildAddIndexSql(const ATable: IioDBBuilderSchemaTable; const AIndex: IioDBBuilderSchemaIndex): string; override;
+    function BuildIndexExistsSql(const AIndexName: string): string; override;
+    function BuildListTableIndexesSql(const ATable: IioDBBuilderSchemaTable): string; override;
     // Foreign keys
-    procedure AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK); override;
-    procedure DropAllForeignKeys; override;
-    // Sequences
-    procedure AddSequence(const ASequenceName: String; const ACreatingNewDatabase: Boolean); override;// Not implented
+    function BuildAddForeignKeySql(const ATable: IioDBBuilderSchemaTable; const AForeignKey: IioDBBuilderSchemaFK): string; override;
+    function BuildListTableForeignKeysSql(const ATable: IioDBBuilderSchemaTable): string; override;
   end;
 
 implementation
 
 uses
-  System.SysUtils, iORM.DB.Interfaces, iORM.Context.Properties.Interfaces, iORM.Exceptions, System.StrUtils, iORM.CommonTypes,
-  System.Classes, iORM.SqlTranslator, iORM.DB.Query.Interfaces;
+  System.SysUtils,
+  System.Classes,
+  System.StrUtils,
+
+  iORM.DB.Interfaces,
+  iORM.Context.Properties.Interfaces,
+  iORM.Exceptions,
+  iORM.CommonTypes,
+  iORM.SqlTranslator,
+  iORM.TextBuilder.Interfaces,
+  iORM.DB.SqLite.SqlDataConverter,
+  iORM.DB.SQL.DataConverter.Interfaces
+
+  ;
 
 { TioDBBuilderSqlGenSQLite }
 
-procedure TioDBBuilderSqlGenSQLite.CreateDatabase;
+function TioDBBuilderSqlGenSQLite.BuildCreateFieldSql(const AField: IioDBBuilderSchemaField): string;
 begin
-  OpenQuery('SELECT 1=1');
+//  Result := Format('%s%s', [ACommaBefore, InternalCreateField(AField)]);
+  Result := InternalCreateField(AField);
 end;
 
-procedure TioDBBuilderSqlGenSQLite.CreateField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
-begin
-  ScriptAdd(Format('%s%s', [ACommaBefore, InternalCreateField(AField)]));
-end;
-
-procedure TioDBBuilderSqlGenSQLite.AddIndex(const ATable: IioDBBuilderSchemaTable; const AIndex: ioIndex);
+function TioDBBuilderSqlGenSQLite.BuildAddIndexSql(const ATable: IioDBBuilderSchemaTable; const AIndex: IioDBBuilderSchemaIndex): string;
 var
-  LQuery, LIndexName, LFieldList, LUnique: String;
+  LSqlText, LIndexName, LFieldList, LUnique: String;
 begin
-  LIndexName := BuildIndexName(ATable, AIndex);
+  LIndexName := BuildIndexNameSql(ATable, AIndex);
   LUnique := BuildIndexUnique(AIndex);
   LFieldList := BuildIndexFieldList(ATable, AIndex, LIndexName, True);
   // Compose the create index query text
-  LQuery := Format('CREATE %s INDEX IF NOT EXISTS %s ON %s (%s);', [LUnique, LIndexName, ATable.TableName, LFieldList]);
-  ScriptAdd(LQuery);
+  LSqlText := Format('CREATE %s INDEX IF NOT EXISTS %s ON %s (%s);', [LUnique, LIndexName, ATable.Name, LFieldList]);
+
+  Result := LSqlText;
 end;
 
-procedure TioDBBuilderSqlGenSQLite.EndAlterTable(const ATable: IioDBBuilderSchemaTable);
+function TioDBBuilderSqlGenSQLite.BuildAlterFieldSql(const ATable: IioDBBuilderSchemaTable;
+  const AField: IioDBBuilderSchemaField): string;
 begin
-  EndCreateTable(ATable);
+  // Do nothing. Can be removed?
+  Result := EmptyStr;
 end;
 
-procedure TioDBBuilderSqlGenSQLite.EndCreateTable(const ATable: IioDBBuilderSchemaTable);
+function TioDBBuilderSqlGenSQLite.BuildEndAlterTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  DecIndentationLevel;
-  ScriptAdd(');');
+  Result := BuildEndCreateTableSql(ATable);
 end;
 
-function TioDBBuilderSqlGenSQLite.FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField)
-  : Boolean;
-var
-  LQuery: IioQuery;
+function TioDBBuilderSqlGenSQLite.BuildEndCreateTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  Result := False;
-  LQuery := OpenQuery(Format('pragma table_info(''%s'')', [ATable.TableName]));
-  while not LQuery.Eof do
-  begin
-    if SameText(LQuery.Fields.FieldByName('name').AsString, AField.FieldName) then
-      Exit(True);
-    LQuery.Next;
-  end;
+  Result := ');';
 end;
 
-function TioDBBuilderSqlGenSQLite.FieldModified(const ATable: IioDBBuilderSchemaTable;
-  const AField: IioDBBuilderSchemaField): Boolean;
-var
-  LQuery: IioQuery;
-  LNewFieldName: string;
-  LNewFieldType: string;
-  LOldFieldName: string;
-  LOldFieldType: string;
-  LOldFieldNotNull: Boolean;
+function TioDBBuilderSqlGenSQLite.BuildFieldExistsSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string;
 begin
-  Result := False;
-  LQuery := OpenQuery(Format('pragma table_info(''%s'')', [ATable.TableName]));
-  while not LQuery.Eof do
-  begin
-    LOldFieldName := LQuery.Fields.FieldByName('name').AsString;
-    LNewFieldName := AField.FieldName;
-    // Find the field
-    if SameText(LOldFieldName, LNewFieldName) then
-    begin
-      LOldFieldType := LQuery.Fields.FieldByName('type').AsString;
-      LOldFieldNotNull := (LQuery.Fields.FieldByName('notnull').AsInteger <> 0);
-      LNewFieldType := TranslateFieldType(AField);
+  // Do nothing. Can be removed?
+  Result := EmptyStr;
+end;
 
-      // Verify if fieldType has been changed and check type affinity
-      Result := Result or IsFieldTypeChanged(LOldFieldType, LNewFieldType, AField, ATable, INVALID_FIELDTYPE_CONVERSIONS);
+function TioDBBuilderSqlGenSQLite.BuildFieldModifiedSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string;
+begin
+  Result := Format('pragma table_info(''%s'')', [ATable.Name]);
+end;
 
-      // Verify if NotNull is changed
-      Result := Result or IsFieldNotNullChanged(LOldFieldNotNull, AField.FieldNotNull, AField, ATable, True);
+function TioDBBuilderSqlGenSQLite.BuildIndexExistsSql(const AIndexName: string): string;
+begin
+  Result := Format('SELECT * FROM sqlite_master WHERE type = ''index'' and name = ''%s''', [AIndexName]);
+end;
 
-      // Exit
-      Exit;
-    end;
-    LQuery.Next;
-  end;
+function TioDBBuilderSqlGenSQLite.BuildListTableForeignKeysSql(const ATable: IioDBBuilderSchemaTable): string;
+begin
+  Result := EmptyStr;
+end;
+
+function TioDBBuilderSqlGenSQLite.BuildListTableIndexesSql(const ATable: IioDBBuilderSchemaTable): string;
+begin
+  Result := EmptyStr;
+end;
+
+function TioDBBuilderSqlGenSQLite.BuildTableExistsSql(const ATableName: string): string;
+begin
+  Result := Format('pragma table_info(''%s'')', [ATableName]);
 end;
 
 function TioDBBuilderSqlGenSQLite.InternalCreateField(const AField: IioDBBuilderSchemaField): String;
 var
   LDefault: string;
   LNotNull: string;
-  LFieldName: string;
 begin
-  // Extract the default value if extsts
-  LDefault := ExtractFieldDefaultValue(AField);
-  LFieldName := BuildQuotedIdentifier(AField.FieldName);
   // If primary key...
+  // Carlo Marona (2025-10-16): No need to add AUTOINCREMENT keyword because when PRIMARY KEY is used SqLite internally uses an autoincrement column
   if AField.PrimaryKey then
-    Exit(Format('%s INTEGER %s PRIMARY KEY NOT NULL', [LFieldName, LDefault])); // Add AUTOINCREMENT keyword???
-  // ...then continue
-  LNotNull := IfThen(AField.FieldNotNull, 'NOT NULL', 'NULL');
-  Result := Format('%s %s %s %s', [LFieldName, TranslateFieldType(AField), LNotNull, LDefault]).Trim;
-end;
-
-procedure TioDBBuilderSqlGenSQLite.RenameAllTablesToOld;
-var
-  LTable: IioDBBuilderSchemaTable;
-begin
-  ScriptAddTitle('Renaming table names to "_old"');
-  for LTable in FSchema.Tables.Values do
+    Result := Format('"%s" INTEGER PRIMARY KEY NOT NULL', [AField.FieldName])
+  else
   begin
-    if LTable.Status <> stAlter then
-      Continue;
-    ScriptAddComment(Format('Renaming from "%s" to "%s"', [LTable.TableName, Table2OldTableName(LTable)]));
-    ScriptAdd(Format('DROP TABLE IF EXISTS %s;', [Table2OldTableName(LTable)]));
-    ScriptAdd(Format('ALTER TABLE %s RENAME TO %s;', [LTable.TableName, Table2OldTableName(LTable)]));
-    ScriptAddEmpty;
+    // Extract the default value if extsts
+    LDefault := ExtractFieldDefaultValue(AField);
+    LNotNull := IfThen(AField.FieldNotNull, 'NOT NULL', 'NULL');
+    Result := Format('"%s" %s %s %s', [AField.FieldName, TranslateFieldType(AField), LNotNull, LDefault]).Trim;
   end;
 end;
 
-procedure TioDBBuilderSqlGenSQLite.ScriptBegin;
-begin
-  inherited;
-  ScriptAddEmpty;
-  ScriptAddComment('Before we start...');
-  ScriptAdd('PRAGMA defer_foreign_keys=off;');
-//  ScriptAdd('BEGIN TRANSACTION;');
-end;
-
-procedure TioDBBuilderSqlGenSQLite.ScriptEnd;
-begin
-  if FSchema.Status = tioDBBuilderStatus.stAlter then
-    CopyDataFromOldToNewTables;
-  ScriptAddEmpty;
-  ScriptAddComment('At the end...');
-//  ScriptAdd('COMMIT;');
-  ScriptAdd('PRAGMA defer_foreign_keys=on;');
-  ScriptAddEmpty;
-  inherited;
-end;
-
-procedure TioDBBuilderSqlGenSQLite.CopyDataFromOldToNewTable(const ATable: IioDBBuilderSchemaTable);
-var
-  LField: IioDBBuilderSchemaField;
-  LComma: Char;
-begin
-  ScriptAddComment(Format('Copying data from "%s" to "%s"', [Table2OldTableName(ATable), ATable.TableName]));
-  // Insert into
-  ScriptAdd(Format('INSERT INTO %s (', [ATable.TableName]));
-  IncIndentationLevel;
-  LComma := ' ';
-  for LField in ATable.Fields do
-  begin
-    if LField.Status = stCreate then
-      Continue;
-    ScriptAdd(Format('%s%s', [LComma, BuildQuotedIdentifier(LField.FieldName)]));
-    LComma := ',';
-  end;
-  // Select from
-  ScriptAdd(') SELECT');
-  IncIndentationLevel;
-  LComma := ' ';
-  for LField in ATable.Fields do
-  begin
-    if LField.Status = stCreate then
-      Continue;
-    ScriptAdd(Format('%s%s', [LComma, BuildQuotedIdentifier(LField.FieldName)]));
-    LComma := ',';
-  end;
-  ScriptAdd(Format('FROM %s', [Table2OldTableName(ATable)]));
-  DecIndentationLevel;
-  DecIndentationLevel;
-  ScriptAdd(';');
-  ScriptAddEmpty;
-end;
-
-procedure TioDBBuilderSqlGenSQLite.CopyDataFromOldToNewTables;
-var
-  LTable: IioDBBuilderSchemaTable;
-begin
-  ScriptAddTitle('Copying data from "_old" tables.');
-  for LTable in FSchema.Tables.Values do
-  begin
-    if LTable.Status <> stAlter then
-      Continue;
-    CopyDataFromOldToNewTable(LTable);
-  end;
-end;
-
-function TioDBBuilderSqlGenSQLite.TranslateFieldType(const AField: IioDBBuilderSchemaField): String;
+function TioDBBuilderSqlGenSQLite.TranslateFieldType(const AField: IioDBBuilderSchemaField; const ReturnTypeNameOnly: boolean): String;
 begin
   case AField.FieldType of
     ioMdVarchar:
@@ -303,97 +206,59 @@ begin
     ioMdCustomFieldType:
       Result := AField.FieldCustomType;
   else
-    raise EioException.Create(ClassName, 'TranslateFieldType', 'Wrong Metadata_FieldType');
+    raise EioGenericException.Create(ClassName, 'TranslateFieldType', 'Wrong Metadata_FieldType');
   end;
 end;
 
-function TioDBBuilderSqlGenSQLite.TableExists(const ATable: IioDBBuilderSchemaTable): Boolean;
+function TioDBBuilderSqlGenSQLite.TValueToSql(const AValue: TValue): string;
 var
-  LQuery: IioQuery;
+  LSqlDataConverter: IioSqlDataConverter;
 begin
-  LQuery := OpenQuery(Format('SELECT count(*) FROM sqlite_master WHERE type=''table'' AND name=''%s''', [ATable.TableName]));
-  Result := LQuery.Fields[0].AsInteger > 0;
+  LSqlDataConverter := TioSqlDataConverterSqLite.Create(False, False, True, '', '');
+  Result := LSqlDataConverter.TValueToSql(AValue);
 end;
 
-// For SQLite, if the DB is to be modified (not created) it renames all tables with "_old"
-function TioDBBuilderSqlGenSQLite.Table2OldTableName(const ATable: IioDBBuilderSchemaTable): String;
+function TioDBBuilderSqlGenSQLite.BuildAddFieldSql(const AField: IioDBBuilderSchemaField): string;
 begin
-  Result := Format('_%s_old', [ATable.TableName.ToLower]);
+  // Do nothing. Can be removed?
+  Result := EmptyStr;
 end;
 
-procedure TioDBBuilderSqlGenSQLite.AddField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
+function TioDBBuilderSqlGenSQLite.BuildAddForeignKeySql(const ATable: IioDBBuilderSchemaTable; const AForeignKey: IioDBBuilderSchemaFK): string;
+var
+  LTextBuilder: IioTextBuilder;
 begin
-  // Nothing to do
-  raise EioException.Create(ClassName, 'AddField', MSG_METHOD_NOT_IMPLEMENTED);
-end;
+  LTextBuilder := NewTextBuilder;
 
-procedure TioDBBuilderSqlGenSQLite.AddForeignKey(const AForeignKey: IioDBBuilderSchemaFK);
-begin
-  ScriptAdd(Format(',CONSTRAINT %s', [BuildQuotedIdentifier(AForeignKey.Name)]));
-  IncIndentationLevel;
-  ScriptAdd(Format('FOREIGN KEY (%s)', [BuildQuotedIdentifier(AForeignKey.DependentFieldName)]));
-  ScriptAdd(Format('REFERENCES  %s (%s)', [BuildQuotedIdentifier(AForeignKey.ReferenceTableName),
-    BuildQuotedIdentifier(AForeignKey.ReferenceFieldName)]));
+  LTextBuilder.Add(
+    Format(', CONSTRAINT "%s" FOREIGN KEY ("%s") REFERENCES "%s" ("%s")', [
+      AForeignKey.Name,
+      AForeignKey.DependentFieldName,
+      AForeignKey.ReferenceTableName,
+      AForeignKey.ReferenceFieldName
+    ])
+  );
+
   if AForeignKey.OnUpdateAction > fkUnspecified then
-    ScriptAdd(Format('ON UPDATE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnUpdateAction)]));
+    LTextBuilder.Add(Format(' ON UPDATE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnUpdateAction)]));
+
   if AForeignKey.OnDeleteAction > fkUnspecified then
-    ScriptAdd(Format('ON DELETE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnDeleteAction)]));
-  ScriptAdd('DEFERRABLE INITIALLY DEFERRED');
-  DecIndentationLevel;
+    LTextBuilder.Add(Format(' ON DELETE %s', [TranslateFKAction(AForeignKey, AForeignKey.OnDeleteAction)]));
+
+  LTextBuilder.
+    Add(' DEFERRABLE INITIALLY DEFERRED');
+
+  Result := LTextBuilder.Text;
 end;
 
-procedure TioDBBuilderSqlGenSQLite.AddPrimaryKey(ATable: IioDBBuilderSchemaTable);
+function TioDBBuilderSqlGenSQLite.BuildBeginAlterTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  // Nothing to do
-  raise EioException.Create(ClassName, 'AddPrimaryKey', MSG_METHOD_NOT_IMPLEMENTED);
+  Result := BuildBeginCreateTableSql(ATable);
 end;
 
-procedure TioDBBuilderSqlGenSQLite.AddSequence(const ASequenceName: String; const ACreatingNewDatabase: Boolean);
+function TioDBBuilderSqlGenSQLite.BuildBeginCreateTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  // Nothing to do
-end;
-
-procedure TioDBBuilderSqlGenSQLite.AlterField(const AField: IioDBBuilderSchemaField; ACommaBefore: Char);
-begin
-  // Nothing to do
-  raise EioException.Create(ClassName, 'AlterField', MSG_METHOD_NOT_IMPLEMENTED);
-end;
-
-procedure TioDBBuilderSqlGenSQLite.BeginAlterTable(const ATable: IioDBBuilderSchemaTable);
-begin
-  BeginCreateTable(ATable);
-end;
-
-procedure TioDBBuilderSqlGenSQLite.BeginCreateTable(const ATable: IioDBBuilderSchemaTable);
-begin
-  ScriptAdd(Format('CREATE TABLE %s (', [ATable.TableName]));
-  IncIndentationLevel;
-end;
-
-function TioDBBuilderSqlGenSQLite.DatabaseExists: Boolean;
-begin
-  Result := FileExists(FSchema.DatabaseFileName);
-end;
-
-procedure TioDBBuilderSqlGenSQLite.DropAllForeignKeys;
-begin
-  ScriptAddComment('Not implemented by this SqlGenerator');
-end;
-
-procedure TioDBBuilderSqlGenSQLite.DropAllIndexes;
-var
-  LQuery: IioQuery;
-begin
-  // Drop all indexes part
-  LQuery := OpenQuery('SELECT * FROM sqlite_master WHERE type = ''index''');
-  while not LQuery.Eof do
-  begin
-    ScriptAdd(Format('DROP INDEX %s;', [LQuery.Fields.FieldByName('name').AsString]));
-    LQuery.Next;
-  end;
-  // For SQLite, if the DB is to be modified (not created) it renames all tables with "_old"
-  if FSchema.Status = stAlter then
-    RenameAllTablesToOld;
+  Result := Format('CREATE TABLE %s (', [ATable.Name]);
 end;
 
 end.

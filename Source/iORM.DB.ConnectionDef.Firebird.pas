@@ -47,6 +47,7 @@ type
     property Server;
     property SQLDialect: TioSQLDialect read FSQLDialect write FSQLDialect;
     property UserName;
+    property SynchroStrategy_Client;
     // Events
     property OnAfterCreateOrAlterDB;
     property OnBeforeCreateOrAlterDB;
@@ -59,14 +60,15 @@ uses
   System.SysUtils,
 
   iORM,
-  iORM.Strategy.DB,
+  iORM.PersistenceStrategy.DB,
   iORM.ConnectionContainer,
   iORM.DB.Types,
   iORM.DB.ConnectionInfo,
   iORM.DB.Firebird.SqlDataConverter,
   iORM.DBBuilder.Factory,
   iORM.DBBuilder.SqlGenerator.Firebird,
-  iORM.DBBuilder.Strategy.WithAlterTable,
+  iORM.DBBuilder.Strategy.Firebird,
+  iORM.DBBuilder.DBAnalyzer.Firebird,
   iORM.DB.Firebird.SqlGenerator
 
   ;
@@ -80,11 +82,12 @@ begin
   LConnectionInfo := TioDBConnectionInfo.Create(
     ConnectionName,
     Persistent,
-    TioStrategyDB,
+    TioPersistenceStrategyDB,
     TioSqlDataConverterFirebird.Create(QuotedIdentifiers, False, True, CharSet, Collation),
-    TioDBBuilderStrategyWithAlter,
+    TioDBBuilderStrategyFirebird,
     TioSqlGeneratorFirebird,
-    TioDBBuilderSqlGenFirebird
+    TioDBBuilderSqlGenFirebird,
+    TioDBBuilderDBAnalyzerFirebird
   );
 
   LConnectionInfo.CharSet := CharSet;

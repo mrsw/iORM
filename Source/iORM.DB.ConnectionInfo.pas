@@ -5,13 +5,14 @@ interface
 uses
   System.Classes,
 
-  iORM.Strategy.Interfaces,
+  iORM.PersistenceStrategy.Interfaces,
   iORM.ConnectionInfo,
   iORM.DB.Types,
   iORM.DB.ConnectionInfo.Interfaces,
   iORM.DB.SQL.DataConverter.Interfaces,
   iORM.DBBuilder.SqlGenerator.Base,
   iORM.DBBuilder.Strategy.Base,
+  iORM.DBBuilder.DBAnalyzer,
   iORM.DB.SQL.Generator.Interfaces
 
   ;
@@ -27,6 +28,7 @@ type
     FNativeDateTime: boolean;
     FForceAlterSchemaTables: boolean;
     FDBBuilderStrategy: TioDBBuilderStrategyRef;
+    FDBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef;
     FSqlDataConverter: IioSqlDataConverter;
     FSqlGenerator: TioSqlGeneratorRef;
     FDBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
@@ -44,17 +46,20 @@ type
     procedure SetQuotedIdentifiers(const Value: Boolean);
     function GetForceAlterSchemaTables: boolean;
     procedure SetForceAlterSchemaTables(const Value: boolean);
+    function GetDBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef;
     function GetDBBuilderStrategy: TioDBBuilderStrategyRef;
     function GetSqlDataConverter: IioSqlDataConverter;
     function GetSqlGenerator: TioSqlGeneratorRef;
     function GetDBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
   public
-    constructor Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioStrategyRef;
+    constructor Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioPersistenceStrategyRef;
       const ASqlDataConverter: IioSqlDataConverter; const ADBBuilderStrategy: TioDBBuilderStrategyRef;
-      const ASqlGenerator: TioSqlGeneratorRef; const ADBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef); reintroduce;
+      const ASqlGenerator: TioSqlGeneratorRef; const ADBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
+      const ADBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef); reintroduce;
 
     property CharSet: string read GetCharSet write SetCharSet;
     property Collation: String read GetCollation write SetCollation;
+    property DBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef read GetDBBuilderDBAnalyzer;
     property DBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef read GetDBBuilderSqlGenerator;
     property DBBuilderStrategy: TioDBBuilderStrategyRef read GetDBBuilderStrategy;
     property ForceAlterSchemaTables: boolean read GetForceAlterSchemaTables write SetForceAlterSchemaTables;
@@ -75,9 +80,10 @@ implementation
 
 { TioDBConnectionInfo }
 
-constructor TioDBConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioStrategyRef;
+constructor TioDBConnectionInfo.Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioPersistenceStrategyRef;
   const ASqlDataConverter: IioSqlDataConverter; const ADBBuilderStrategy: TioDBBuilderStrategyRef;
-  const ASqlGenerator: TioSqlGeneratorRef; const ADBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef);
+  const ASqlGenerator: TioSqlGeneratorRef; const ADBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
+  const ADBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef);
 begin
   inherited Create(AConnectionName, APersistent, AStrategy);
 
@@ -85,6 +91,12 @@ begin
   FDBBuilderStrategy := ADBBuilderStrategy;
   FSqlGenerator := ASqlGenerator;
   FDBBuilderSqlGenerator := ADBBuilderSqlGenerator;
+  FDBBuilderDBAnalyzer := ADBBuilderDBAnalyzer;
+end;
+
+function TioDBConnectionInfo.GetDBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef;
+begin
+  Result := FDBBuilderDBAnalyzer;
 end;
 
 function TioDBConnectionInfo.GetCharSet: string;

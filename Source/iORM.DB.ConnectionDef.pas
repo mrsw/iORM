@@ -1,4 +1,4 @@
-{
+﻿{
   ****************************************************************************
   *                                                                          *
   *           iORM - (interfaced ORM)                                        *
@@ -50,9 +50,9 @@ type
   TioSQLDialect = (sqlDialect1, sqlDialect2, sqlDialect3);
   TioProtocol = (pLocal, pNetBEUI, pSPX, pTCPIP);
 
-  TioDBBuilderBeforeCreateOrAlterDBEvent = procedure(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult;
+  TioDBBuilderBeforeCreateOrAlterDBEvent = procedure(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderStatus;
     const AScript, AWarnings: TStrings; var AAbort: Boolean) of object;
-  TioDBBuilderAfterCreateOrAlterDBEvent = procedure(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult;
+  TioDBBuilderAfterCreateOrAlterDBEvent = procedure(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderStatus;
     const AScript, AWarnings: TStrings) of object;
 
   TioDBBuilderProperty = class(TPersistent)
@@ -147,9 +147,11 @@ uses
 
   iORM.ConnectionContainer,
   iORM,
-  iORM.DBBuilder.Factory
+  iORM.DBBuilder.Factory,
+  iORM.DBBuilder.SqlScript.Base
 
   ;
+
 
 { TioSQLMonitor }
 
@@ -209,20 +211,34 @@ procedure TioDBConnectionDef.CreateOrAlterDB(const AForce: Boolean);
 var
   LAbort: Boolean;
   LDBBuilderEngine: IioDBBuilderEngine;
+  LScript: IioDBBuilderSqlScript;
+  LStatus: TioDBBuilderStatus;
 begin
   // No need to create database if not is a default connection - Carlo Marona 2024-02-17
   if not AsDefault then
     exit;
 
   LAbort := False;
+
   LDBBuilderEngine := TioDBBuilderFactory.NewEngine(Name, FAutoCreateDBProps.Indexes, FAutoCreateDBProps.ForeignKeys);
+  LStatus := LDBBuilderEngine.Analyze;
+
+  LScript := TioDBBuilderFactory.NewSqlScript;
+  LDBBuilderEngine.BuildCreateOrUpdateDBSqlScript(LScript);
+
   if Assigned(FOnBeforeCreateOrAlterDBEvent) then
-    FOnBeforeCreateOrAlterDBEvent(Self, LDBBuilderEngine.Status, LDBBuilderEngine.Script, LDBBuilderEngine.Warnings, LAbort);
+    FOnBeforeCreateOrAlterDBEvent(Self, LStatus, LScript.Sql, LDBBuilderEngine.Warnings, LAbort);
+
   if not LAbort then
   begin
-    LDBBuilderEngine.CreateOrAlterDB(AForce);
+    case LStatus of
+      stClean: ;
+      stUpdate: LDBBuilderEngine.UpdateDB(AForce);
+      stCreate: LDBBuilderEngine.CreateDB(AForce);
+    end;
+
     if Assigned(FOnAfterCreateOrAlterDBEvent) then
-      FOnAfterCreateOrAlterDBEvent(Self, LDBBuilderEngine.Status, LDBBuilderEngine.Script, LDBBuilderEngine.Warnings);
+      FOnAfterCreateOrAlterDBEvent(Self, LStatus, LScript.Sql, LDBBuilderEngine.Warnings);
   end;
 end;
 

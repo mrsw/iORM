@@ -3,11 +3,11 @@ unit iORM.ConnectionDef;
 interface
 
 uses
-  System.Classes, iORM.CommonTypes, iORM.ConnectionInfo.Interfaces;
+  System.Classes, iORM.CommonTypes, iORM.ConnectionInfo.Interfaces, iORM.SynchroStrategy.Interfaces;
 
 type
   // Base class for all ConnectionDef components
-  TioCustomConnectionDef = class(TComponent)
+  TioCustomConnectionDef = class(TComponent, IioSynchroStrategy_TargetConnectionDef)
   strict private
     FOnAfterRegister: TNotifyEvent;
     FOnBeforeRegister: TNotifyEvent;
@@ -15,9 +15,13 @@ type
     FAsDefault: Boolean;
     FIsRegistered: Boolean;
     FPersistent: Boolean;
+    FSynchroStrategy_Client: IioSynchroStrategy_Client;
     function Get_Version: String;
     procedure SetAsDefault(const Value: Boolean);
+    procedure SetSynchroStrategy_Client(const Value: IioSynchroStrategy_Client);
     procedure UpdateConnectionsAsDefault;  // Carlo Marona 2024-02-17
+    // IioSynchroStrategy_TargetConnectionDef
+    function GetName: String;
   private
     function GetConnectionName: string;
   protected
@@ -28,6 +32,8 @@ type
     procedure InitConnectionDef; virtual;
     procedure InternalRegisterConnectionDef; virtual;
     procedure Loaded; override;
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
+    property SynchroStrategy_Client: IioSynchroStrategy_Client read FSynchroStrategy_Client write SetSynchroStrategy_Client;
   public
     constructor Create(AOwner: TComponent); override;
 
@@ -76,6 +82,7 @@ begin
 
   FIsRegistered := False;
   FPersistent := False;
+  FSynchroStrategy_Client := nil;
 end;
 
 procedure TioCustomConnectionDef.DoAfterRegister;
@@ -95,6 +102,11 @@ begin
   Result := BuildConnectionName;
 end;
 
+function TioCustomConnectionDef.GetName: String;
+begin
+  Result := Self.Name;
+end;
+
 function TioCustomConnectionDef.Get_Version: String;
 begin
   Result := io.Version;
@@ -106,8 +118,13 @@ begin
 end;
 
 procedure TioCustomConnectionDef.InternalRegisterConnectionDef;
+var
+  LConnectionInfo: IioConnectionInfo;
 begin
-  TioConnectionManager.RegisterConnectionDef(ConnectionName, BuildConnectionInfo);
+  LConnectionInfo := BuildConnectionInfo;
+  LConnectionInfo.SynchroStrategy := FSynchroStrategy_Client;
+
+  TioConnectionManager.RegisterConnectionDef(ConnectionName, LConnectionInfo);
 
   // Mark the connection as registered in the ConnectionManager
   FIsRegistered := True;
@@ -125,6 +142,15 @@ begin
 
   if AsDefault then
     TioConnectionManager.UseConnection(Self.Name);
+end;
+
+procedure TioCustomConnectionDef.Notification(AComponent: TComponent; Operation: TOperation);
+var
+  LSynchroStrategy_Client: IioSynchroStrategy_Client;
+begin
+  inherited Notification(AComponent, Operation);
+  if (Operation = opRemove) and Supports(AComponent, IioSynchroStrategy_Client, LSynchroStrategy_Client) and (LSynchroStrategy_Client = FSynchroStrategy_Client) then
+    SetSynchroStrategy_Client(nil);
 end;
 
 procedure TioCustomConnectionDef.RegisterConnectionDef;
@@ -153,8 +179,26 @@ begin
   // Carlo Marona 2024-02-17
   if FAsDefault and not((csDesigning in ComponentState) or (csLoading in ComponentState)) then
     // If not in design or load mode the
-    // NB: Messo anche qui perchè venga impostata la connessione di default anche a runtime
+    // NB: Messo anche qui perchï¿½ venga impostata la connessione di default anche a runtime
     TioConnectionManager.UseConnection(Self.Name);
+end;
+
+procedure TioCustomConnectionDef.SetSynchroStrategy_Client(const Value: IioSynchroStrategy_Client);
+begin
+  if Value <> FSynchroStrategy_Client then
+  begin
+    if FSynchroStrategy_Client <> nil then
+    begin
+      FSynchroStrategy_Client.RemoveFreeNotification(Self);
+      if FIsRegistered then
+        TioConnectionManager.ClearConnectionInfoSynchroStrategy(ConnectionName);
+    end;
+
+    FSynchroStrategy_Client := Value;
+
+    if FSynchroStrategy_Client <> nil then
+      FSynchroStrategy_Client.FreeNotification(Self);
+  end;
 end;
 
 procedure TioCustomConnectionDef.UpdateConnectionsAsDefault;
