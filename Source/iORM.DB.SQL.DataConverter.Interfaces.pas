@@ -30,6 +30,7 @@ type
     function QueryToTValue(const AQuery: IioQuery; const AProperty: IioProperty): TValue;
     procedure SetQueryParamByContext(const AQuery: IioQuery; const AProp: IioProperty; const AContext: IioContext);
     function FieldNameToSqlFieldName(const AFieldName: string): string;
+    function TableNameToSqlTableName(const ATableName: string): string;
 
     property CharSet: string read GetCharSet; // Carlo Marona 2024-02-18
     property Collation: string read GetCollation; // Carlo Marona 2024-02-18

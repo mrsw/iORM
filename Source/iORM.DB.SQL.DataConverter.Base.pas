@@ -47,6 +47,7 @@ type
     function QueryToTValue(const AQuery: IioQuery; const AProperty: IioProperty): TValue; virtual;
     procedure SetQueryParamByContext(const AQuery: IioQuery; const AProp: IioProperty; const AContext: IioContext); virtual;
     function FieldNameToSqlFieldName(const AFieldName: string): string; virtual;
+    function TableNameToSqlTableName(const ATableName: string): string; virtual;
   end;
 
 implementation
@@ -137,6 +138,11 @@ end;
 function TioSqlDataConverterBase.FieldNameToSqlFieldName(const AFieldName: string): string;
 begin
   Result := AFieldName;
+end;
+
+function TioSqlDataConverterBase.TableNameToSqlTableName(const ATableName: string): string;
+begin
+  Result := ATableName;
 end;
 
 function TioSqlDataConverterBase.QueryToTValue(const AQuery: IioQuery; const AProperty: IioProperty): TValue;

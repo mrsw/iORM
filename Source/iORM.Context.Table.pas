@@ -374,7 +374,7 @@ end;
 function TioTable.GetSql: String;
 begin
   Result := inherited;
-  Result := TioDBFActory.SqlDataConverter(GetConnectionDefName).FieldNameToSqlFieldName(Result);
+  Result := TioDBFActory.SqlDataConverter(GetConnectionDefName).TableNameToSqlTableName(Result);
 end;
 
 function TioTable.IndexListExists: Boolean;
