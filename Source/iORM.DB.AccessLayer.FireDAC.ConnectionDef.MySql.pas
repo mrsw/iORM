@@ -55,7 +55,7 @@ uses
   System.IOUtils,
   System.SysUtils,
 
-  iORM.ConnectionContainer,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
   iORM,
   iORM.DBBuilder.Factory,
   iORM.DB.ConnectionInfo,
@@ -116,7 +116,7 @@ end;
 
 function TioFireDACMySQLConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
-  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
+  Result := TioFireDACConnectionDefs.NewConnectionDef(ConnectionName, Pooled);
 end;
 
 procedure TioFireDACMySQLConnectionDef.InitConnectionDef;

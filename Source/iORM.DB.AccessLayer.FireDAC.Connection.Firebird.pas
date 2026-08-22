@@ -54,7 +54,7 @@ type
 implementation
 
 uses
-  iORM.ConnectionContainer,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
   iORM.DB.ConnectionDef.Interfaces
 
   ;
@@ -66,7 +66,7 @@ var
   LConnectionDef: IIoConnectionDef;
   LOldOpenMode: string;
 begin
-  LConnectionDef := TioConnectionManager.GetConnectionDefByName(GetConnection.ConnectionDefName);
+  LConnectionDef := TioFireDACConnectionDefs.GetConnectionDefByName(GetConnection.ConnectionDefName);
   LOldOpenMode := LConnectionDef.Params.Values['OpenMode'];
   try
     LConnectionDef.Params.Values['OpenMode'] := 'Create';
@@ -81,7 +81,7 @@ var
   LConnectionDef: IIoConnectionDef;
   LOldOpenMode: string;
 begin
-  LConnectionDef := TioConnectionManager.GetConnectionDefByName(GetConnection.ConnectionDefName);
+  LConnectionDef := TioFireDACConnectionDefs.GetConnectionDefByName(GetConnection.ConnectionDefName);
   LOldOpenMode := LConnectionDef.Params.Values['OpenMode'];
   try
     LConnectionDef.Params.Values['OpenMode'] := 'Open';

@@ -54,7 +54,7 @@ uses
   System.SysUtils,
 
   iORM,
-  iORM.ConnectionContainer,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
   iORM.PersistenceStrategy.DB,
   iORM.DB.Types,
   iORM.DB.ConnectionInfo,
@@ -114,7 +114,7 @@ end;
 
 function TioFireDACSQLiteConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
-  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
+  Result := TioFireDACConnectionDefs.NewConnectionDef(ConnectionName, Pooled);
 end;
 
 procedure TioFireDACSQLiteConnectionDef.InitConnectionDef;

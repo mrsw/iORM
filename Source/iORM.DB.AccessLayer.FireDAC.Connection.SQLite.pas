@@ -54,7 +54,7 @@ implementation
 uses
   System.SysUtils,
 
-  iORM.ConnectionContainer
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs
 
   ;
 
@@ -67,7 +67,7 @@ end;
 
 function TioFireDACSQLiteConnection.DatabaseExists: Boolean;
 begin
-  Result := FileExists(TioConnectionManager.GetDatabaseFileName(GetConnection.ConnectionDefName));
+  Result := FileExists(TioFireDACConnectionDefs.GetConnectionDefByName(GetConnection.ConnectionDefName).Params.Database);
 end;
 
 end.

@@ -69,6 +69,7 @@ uses
   iORM.DB.FireDAC.Script,
   iORM.DB.AccessLayer.FireDAC.Connection.Firebird,
   iORM.DB.AccessLayer.FireDAC.Connection.SQLite,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
   iORM.Exceptions,
   iORM.AccessLayer
 {$IFDEF MSWINDOWS}
@@ -120,7 +121,7 @@ begin
   LInternalConnection.ResourceOptions.MacroCreate := False;
   LInternalConnection.ResourceOptions.MacroExpand := False;
 
-  LDriverID := TioConnectionManager.GetConnectionDefByName(AConnectionName).Params.DriverID;
+  LDriverID := TioFireDACConnectionDefs.GetConnectionDefByName(AConnectionName).Params.DriverID;
 
   if SameText(LDriverID, 'FB') then
     Result := TioFireDACFirebirdConnection.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName))

@@ -62,7 +62,7 @@ uses
 
   iORM,
   iORM.PersistenceStrategy.DB,
-  iORM.ConnectionContainer,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
   iORM.DB.Types,
   iORM.DB.ConnectionInfo,
   iORM.DB.Firebird.SqlDataConverter,
@@ -123,7 +123,7 @@ function TioFireDACFirebirdConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
 //  Result := TioConnectionManager.NewFirebirdConnectionDef(Server, GetFullPathDatabase, UserName, Password, CharSet,
 //    AsDefault, Persistent, Pooled, Name);
-  Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
+  Result := TioFireDACConnectionDefs.NewConnectionDef(ConnectionName, Pooled);
 end;
 
 procedure TioFireDACFirebirdConnectionDef.InitConnectionDef;

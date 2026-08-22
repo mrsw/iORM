@@ -38,7 +38,6 @@ interface
 uses
   System.Generics.Collections,
   System.SysUtils,
-  FireDAC.Comp.Client,
   iORM.DB.Interfaces,
   iORM.CommonTypes,
   iORM.DB.ConnectionDef,
@@ -46,7 +45,6 @@ uses
   iORM.ConnectionInfo.Interfaces,
   iORM.DB.ConnectionInfo.Interfaces,
   iORM.Http.ConnectionInfo.Interfaces,
-  iORM.DB.ConnectionDef.Interfaces,
   iORM.SynchroStrategy.Interfaces,
   {$IFDEF MSWINDOWS}
   iORM.DB.ConnectionMonitor
@@ -58,7 +56,8 @@ type
   // IL connection manager ha il compito di mantenere i parametri delle connessioni impostate all'avvio
   // dell'applicazione per una loro successiva istanziazione e di gestione del connection pooling
   // se richiesto.
-  // In realt� questa classe utilizza il TFDManager fornito da FireDAC e non fa molto altro
+  // Tiene un registro generico ConnectionName -> IioConnectionInfo (il connection-def nativo,
+  // se presente, � responsabilit� di ciascun Access Layer) e non fa molto altro
   // se non aggiungere un campo per mantenere un riferimento al nome della ConnectionDef
   // di default. Una gestione di una connessione di default mi serviva perch� volevo fare in modo che NON
   // fosse necessario specificare esplicitamente una ConnectionDef (con un attribute) per ogni classe/entit�
@@ -107,14 +106,10 @@ type
     class procedure CreateInternalContainer;
     class procedure FreeInternalContainer;
   public
-    class function NewConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
-    class function GetCurrentConnectionDef: IIoConnectionDef;
-    class function GetConnectionDefByName(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IIoConnectionDef;
     class function IsEmptyConnectionName(const AConnectionName: String): Boolean;
     class function GetCurrentConnectionInfo: IioCurrentConnectionInfo;
     class function GetCurrentConnectionName: String;
     class function GetCurrentConnectionNameIfEmpty(const AConnectionDefName: String): String;
-    class function GetDatabaseFileName(const AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): String;
     class function GetConnectionInfo(AConnectionName: String): IioConnectionInfo;
     class function GetDBConnectionInfo(AConnectionName: String): IioDBConnectionInfo;
     class function GetHTTPConnectionInfo(AConnectionName: String): IioHTTPConnectionInfo;
@@ -269,22 +264,15 @@ end;
 { TioConnectionManager }
 
 class function TioConnectionManager.CheckConnectionName(AConnectionName: String): String;
-var
-  LConnectionInfo: IioConnectionInfo;
 begin
   // NB: Lasciare anche se il parametro � gi� defaultizzato perch� in alcune circostanze serve
   if IsEmptyConnectionName(AConnectionName) then
     Result := IO_CONNECTIONDEF_DEFAULTNAME
   else
     Result := AConnectionName;
-  // Check and get the ConnectionInfo instance relative to the ConnectionName
-  if FConnectionManagerContainer.ContainsKey(Result) then
-    LConnectionInfo := FConnectionManagerContainer.Items[Result]
-  else
+  // Check the ConnectionInfo instance relative to the ConnectionName is registered
+  if not FConnectionManagerContainer.ContainsKey(Result) then
     raise EioGenericException.Create(Self.ClassName + ': ConnectionInfo (TioConnectionInfo) for "' + Result + '" not found!');
-  // if the connection is a DB connection then also check if it is present in the FireDAC's ConnectionDefs
-  if Supports(LConnectionInfo, IioDBConnectionInfo) and not Assigned(FDManager.ConnectionDefs.FindConnectionDef(Result)) then
-    raise EioGenericException.Create(Self.ClassName + ': Connection params definition "' + Result + '" not found!');
 end;
 
 class procedure TioConnectionManager.ClearConnectionInfoSynchroStrategy(AConnectionName: String);
@@ -312,23 +300,6 @@ class procedure TioConnectionManager.FreeInternalContainer;
 begin
   FConnectionManagerContainer.Free;
   FPerThreadCurrentConnectionName.Free;
-end;
-
-class function TioConnectionManager.GetConnectionDefByName(AConnectionName: String): IIoConnectionDef;
-begin
-  _Lock;
-  try
-    Result := nil;
-    // If desired ConnectionName is empty then get then Default one.
-    AConnectionName := GetCurrentConnectionNameIfEmpty(AConnectionName);
-    // Get the ConnectionDef info's
-    Result := FDManager.ConnectionDefs.FindConnectionDef(AConnectionName);
-    // Connection not found
-    if not Assigned(Result) then
-      raise EioGenericException.Create(Self.ClassName + ': ConnectionDef not found.');
-  finally
-    _Unlock;
-  end;
 end;
 
 class function TioConnectionManager.GetConnectionInfo(AConnectionName: String): IioConnectionInfo;
@@ -365,16 +336,6 @@ begin
   end;
 end;
 
-class function TioConnectionManager.GetDatabaseFileName(const AConnectionName: String): String;
-begin
-  _Lock;
-  try
-    Result := Self.GetConnectionDefByName(AConnectionName).Params.Database;
-  finally
-    _Unlock;
-  end;
-end;
-
 class function TioConnectionManager.GetDBConnectionInfo(AConnectionName: String): IioDBConnectionInfo;
 var
   LConnectionInfo: IioConnectionInfo;
@@ -393,16 +354,6 @@ begin
 
   if not Supports(LConnectionInfo, IioHTTPConnectionInfo, Result) then
     Result := nil;
-end;
-
-class function TioConnectionManager.GetCurrentConnectionDef: IIoConnectionDef;
-begin
-  _Lock;
-  try
-    Result := GetConnectionDefByName(GetCurrentConnectionName);
-  finally
-    _Unlock;
-  end;
 end;
 
 class function TioConnectionManager.GetCurrentConnectionInfo: IioCurrentConnectionInfo;
@@ -527,26 +478,6 @@ begin
 end;
 {$ENDIF}
 
-class function TioConnectionManager.NewConnectionDef(const AConnectionName: String; const APooled: Boolean; const AAsDefault: Boolean): IIoConnectionDef;
-begin
-  _Lock;
-  try
-    // Create the ConnectionDef object and set his name
-    // NB: The name of the connectionDef should never be changed after
-    Result := FDManager.ConnectionDefs.FindConnectionDef(AConnectionName);
-    if not Assigned(Result) then
-      Result := FDManager.ConnectionDefs.AddConnectionDef;
-    Result.Name := AConnectionName;
-    Result.Params.Pooled := APooled;
-    // If the AsDefault param is True or this is the first ConnectionDef of the application
-    // then set it as default
-    if AAsDefault or (FCurrentConnectionInfo.CurrentConnectionName = '') then
-      FCurrentConnectionInfo.CurrentConnectionName := AConnectionName;
-  finally
-    _Unlock;
-  end;
-end;
-
 class procedure TioConnectionManager.RegisterConnectionDef(const AConnectionName: string;
   const AConnectionInfo: IioConnectionInfo);
 begin
@@ -647,9 +578,6 @@ begin
 end;
 
 initialization
-
-// NB: Per evitare l'errore di FireDAC sul WaitCursor
-FDManager.SilentMode := True;
 
 TioConnectionContainer.CreateInternalContainer;
 TioConnectionManager.CreateInternalContainer;

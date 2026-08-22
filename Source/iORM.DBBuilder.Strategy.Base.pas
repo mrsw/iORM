@@ -97,7 +97,6 @@ uses
   System.Classes,
 
   iORM.Exceptions,
-  iORM.ConnectionContainer,
   iORM.DBBuilder.QueryEngine,
   iORM.DB.Factory,
   iORM.DB.Connection.Interfaces
@@ -375,7 +374,7 @@ begin
 
   Schema.Status := stCreate;
 
-  AScript.ScriptBegin(ConnectionDefName, TioConnectionManager.GetConnectionDefByName(ConnectionDefName).Params.DriverID);
+  AScript.ScriptBegin(ConnectionDefName);
 
   if Schema.WarningExists then
     AScript.Schema.AddWarnings(Schema.Warnings);
@@ -392,7 +391,7 @@ begin
 
   Schema.Status := stUpdate;
 
-  AScript.ScriptBegin(ConnectionDefName, TioConnectionManager.GetConnectionDefByName(ConnectionDefName).Params.DriverID);
+  AScript.ScriptBegin(ConnectionDefName);
 
   if Schema.WarningExists then
     AScript.Schema.AddWarnings(Schema.Warnings);
