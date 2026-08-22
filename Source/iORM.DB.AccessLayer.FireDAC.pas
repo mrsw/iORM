@@ -60,13 +60,24 @@ implementation
 
 uses
   System.SysUtils,
-  iORM.CommonTypes,
+  FireDAC.Stan.Def,
+  FireDAC.Phys.SQLite,
+  FireDAC.Phys.SQLiteWrapper.Stat,
+  FireDAC.Phys.FB,
+  FireDAC.Stan.ExprFuncs,
+  FireDAC.Phys,
+  FireDAC.DApt,
+  FireDAC.UI.Intf,
+{$IFDEF CONSOLE}
+  FireDAC.ConsoleUI.Wait,
+{$ENDIF}
+  FireDAC.Stan.Async,
   iORM.DB.Interfaces,
   iORM.ConnectionContainer,
-  iORM.DB.Connection,
+  iORM.DB.AccessLayer.FireDAC.Connection,
   iORM.DB.QueryContainer,
-  iORM.DB.FireDAC.Query,
-  iORM.DB.FireDAC.Script,
+  iORM.DB.AccessLayer.FireDAC.Query,
+  iORM.DB.AccessLayer.FireDAC.Script,
   iORM.DB.AccessLayer.FireDAC.Connection.Firebird,
   iORM.DB.AccessLayer.FireDAC.Connection.SQLite,
   iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
@@ -74,7 +85,7 @@ uses
   iORM.AccessLayer
 {$IFDEF MSWINDOWS}
   , FireDAC.Stan.Intf,
-  iORM.DB.ConnectionMonitor
+  iORM.DB.AccessLayer.FireDAC.ConnectionMonitor
 {$ENDIF}
 
   ;
@@ -106,7 +117,7 @@ begin
   // Open the connection
   LInternalConnection.Open;
   // Create the ioConnection and his QueryContainer and return it
-  Result := TioConnectionDB.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName));
+  Result := TioFireDACConnectionDB.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName));
 end;
 
 function TioFireDACAccessLayer.NewProbeConnection(const AConnectionName: string): IioConnectionDB;

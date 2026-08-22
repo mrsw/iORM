@@ -1,4 +1,4 @@
-unit iORM.DB.ConnectionMonitor;
+unit iORM.DB.AccessLayer.FireDAC.ConnectionMonitor;
 
 interface
 
@@ -8,6 +8,7 @@ uses
   FireDAC.Moni.RemoteClient,
   FireDAC.Moni.FlatFile,
 {$ENDIF}
+  System.Classes,
   System.Generics.Collections,
   System.SysUtils,
   FireDAC.Comp.Client,
@@ -18,13 +19,17 @@ uses
   iORM.ConnectionInfo.Interfaces,
   iORM.DB.ConnectionInfo.Interfaces,
   iORM.Http.ConnectionInfo.Interfaces,
-  iORM.DB.ConnectionDef.Interfaces
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces
 
   ;
 
 type
+
+  // FD monitor and trace mode
+  TioMonitorMode = (mmDisabled = 0, mmRemote, mmFlatFile);
+
 {$IFDEF MSWINDOWS}
-  // Il TioConnectionMonitor incapsula la funzionalità di tracing e monitoring di quanto avviene sulle connessioni
+  // Il TioConnectionMonitor incapsula la funzionalitï¿½ di tracing e monitoring di quanto avviene sulle connessioni
   TioConnectionMonitorRef = class of TioConnectionMonitor;
 
   TioConnectionMonitor = class
@@ -43,9 +48,23 @@ type
   end;
 {$ENDIF}
 
+  // Class for SQL Monitor functionalities
+  TioSQLMonitor = class(TComponent)
+  strict private
+    FMode: TioMonitorMode;
+    function Get_Version: String;
+    procedure SetMode(const Value: TioMonitorMode);
+  public
+    constructor Create(AOwner: TComponent); override;
+  published
+    property Mode: TioMonitorMode read FMode write SetMode;
+    property _Version: String read Get_Version;
+  end;
+
 implementation
 
-
+uses
+  iORM;
 
 { TioConnectionMonitor }
 
@@ -101,6 +120,28 @@ begin
 end;
 {$ENDIF}
 
+{ TioSQLMonitor }
+
+constructor TioSQLMonitor.Create(AOwner: TComponent);
+begin
+  inherited;
+  FMode := TioMonitorMode.mmDisabled;
+end;
+
+function TioSQLMonitor.Get_Version: String;
+begin
+  Result := io.Version;
+end;
+
+procedure TioSQLMonitor.SetMode(const Value: TioMonitorMode);
+begin
+  FMode := Value;
+{$IFDEF MSWINDOWS}
+  // Set the monitor mode
+  if not(csDesigning in ComponentState) then
+    TioConnectionMonitor.Mode := FMode;
+{$ENDIF}
+end;
 
 initialization
 

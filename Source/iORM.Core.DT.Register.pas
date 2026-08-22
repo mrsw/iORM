@@ -53,7 +53,6 @@ uses
   iORM.DB.ConnectionDef.MSSQLServer,
 {$ENDIF}
   iORM.DB.DataSet.Detail,
-  iORM.DB.MemTable,
   iORM.LiveBindings.PrototypeBindSource.Custom,
   iORM.LiveBindings.PrototypeBindSource.Master,
   iORM.LiveBindings.PrototypeBindSource.Detail,
@@ -87,7 +86,6 @@ begin
   RegisterComponents('iORM - Connections', [TioSQLServerConnectionDef]);
   RegisterSelectionEditor(TioSQLServerConnectionDef, TioConnectionDefSelectionEditor);
 {$ENDIF}
-  RegisterComponents('iORM - Connections', [TioSQLMonitor]);
 
   // Synchronization strategies
   RegisterComponents('iORM - Synchronization strategies', [TioEtmSynchroStrategy_Client]);
@@ -96,7 +94,6 @@ begin
   RegisterSelectionEditor(TioEtmSynchroStrategy_Server, TioEtmSynchroStrategySelectionEditor);
 
   // DataSet components
-  RegisterComponents('iORM - DataSet', [TioMemTable]);
   RegisterComponents('iORM - DataSet', [TioDataSetMaster]);
   RegisterSelectionEditor(TioDataSetMaster, TioBindSourceSelectionEditor);
   RegisterComponents('iORM - DataSet', [TioDataSetDetail]);

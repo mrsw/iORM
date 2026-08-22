@@ -10,7 +10,7 @@ uses
   iORM.DB.ConnectionDef,
   iORM.DB.AccessLayer.FireDAC.ConnectionDef,
   iORM.ConnectionInfo.Interfaces,
-  iORM.DB.ConnectionDef.Interfaces
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces
 
   ;
 

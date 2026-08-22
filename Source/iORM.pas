@@ -111,11 +111,6 @@ const
   ioAscending = iORM.CommonTypes.TioIndexOrientation.ioAscending;
   ioDescending = iORM.CommonTypes.TioIndexOrientation.ioDescending;
 
-  // TioMonitorMode = (mmDisabled = 0, mmRemote, mmFlatFile)
-  mmDisabled = iORM.CommonTypes.TioMonitorMode.mmDisabled;
-  mmRemote = iORM.CommonTypes.TioMonitorMode.mmRemote;
-  mmFlatFile = iORM.CommonTypes.TioMonitorMode.mmFlatFile;
-
   // TioSelectionType = (stAppend, stInsert)
   stAppend = iORM.CommonTypes.TioSelectionType.stAppend;
   stInsert = iORM.CommonTypes.TioSelectionType.stInsert;
@@ -287,9 +282,6 @@ type
 
   TioActionShowMode = iORM.StdActions.Interfaces.TioActionShowMode;
   TioActionViewContextBy = iORM.StdActions.Interfaces.TioActionViewContextBy;
-
-  // FD monitor and trace mode
-  TioMonitorMode = iORM.CommonTypes.TioMonitorMode;
 
   // Persistence types
   TioPersistenceActionType = iORM.CommonTypes.TioPersistenceActionType;

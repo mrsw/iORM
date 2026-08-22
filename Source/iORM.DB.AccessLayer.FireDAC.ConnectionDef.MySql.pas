@@ -9,7 +9,7 @@ uses
   iORM.DBBuilder.Interfaces,
   iORM.DB.ConnectionDef,
   iORM.DB.AccessLayer.FireDAC.ConnectionDef,
-  iORM.DB.ConnectionDef.Interfaces,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces,
   iORM.ConnectionInfo.Interfaces
 
   ;

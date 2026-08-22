@@ -36,14 +36,14 @@ unit iORM.DB.AccessLayer.FireDAC.Connection.SQLite;
 interface
 
 uses
-  iORM.DB.Connection
+  iORM.DB.AccessLayer.FireDAC.Connection
 
   ;
 
 type
 
   // SQLite-specific "probe" connection - see TioFireDACAccessLayer.NewProbeConnection.
-  TioFireDACSQLiteConnection = class(TioConnectionDB)
+  TioFireDACSQLiteConnection = class(TioFireDACConnectionDB)
   public
     function DatabaseExists: Boolean; override;
     procedure CreateDatabase; override;

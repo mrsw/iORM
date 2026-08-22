@@ -37,21 +37,6 @@ interface
 {$I ioGlobalDef.inc}   // iORM global definitions
 
 uses
-  FireDAC.Stan.Def,
-  FireDAC.Phys.SQLite,
-  FireDAC.Phys.SQLiteWrapper.Stat,
-  FireDAC.Phys.FB,
-  FireDAC.Stan.ExprFuncs,
-  FireDAC.Stan.Intf,
-  FireDAC.Phys,
-  FireDAC.DApt,
-  FireDAC.UI.Intf,
-{$IFDEF CONSOLE}  // Non pi� necessaria???
-  FireDAC.ConsoleUI.Wait,
-{$ENDIF}
-  FireDAC.Stan.Async,
-  FireDAC.Comp.UI,
-
   iORM.DB.Interfaces,
   iORM.Connection,
   iORM.DB.ConnectionInfo.Interfaces,
@@ -65,7 +50,6 @@ type
   TioConnectionDB = class(TioConnectionBase, IioConnectionDB, IioQueryContainer, IioDBConnectionInfo)
   strict private
     FConnection: TioInternalSqlConnection;
-    FFDGUIxWaitCursor: TFDGUIxWaitCursor;
     FQueryContainer: IioQueryContainer;
     FTransactionTimestamp: TDateTime;
     function GetCurrentTimeStamp: TDateTime;
@@ -144,19 +128,6 @@ constructor TioConnectionDB.Create(const AConnection: TioInternalSqlConnection;
   const AConnectionInfo: IioDBConnectionInfo);
 begin
   inherited Create(AConnectionInfo);
-  FFDGUIxWaitCursor := TFDGUIxWaitCursor.Create(nil);
-
-{$IFDEF CONSOLE}
-  FFDGUIxWaitCursor.Provider := 'Console';
-{$ELSE}
-  {$IFDEF FRAMEWORK_VCL}
-    FFDGUIxWaitCursor.Provider := 'Forms';
-  {$ENDIF}
-  {$IFDEF FRAMEWORK_FMX}
-    FFDGUIxWaitCursor.Provider := 'FMX';
-  {$ENDIF}
-{$ENDIF}
-
   FConnection := AConnection;
   FQueryContainer := AQueryContainer;
   LastTransactionTimestampReset;
@@ -165,7 +136,6 @@ end;
 destructor TioConnectionDB.Destroy;
 begin
   FConnection.Free;
-  FFDGUIxWaitCursor.Free;
   inherited;
 end;
 

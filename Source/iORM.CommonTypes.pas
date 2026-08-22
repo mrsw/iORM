@@ -126,9 +126,6 @@ type
   // DB index orientation
   TioIndexOrientation = (ioAscending = 0, ioDescending);
 
-  // FD monitor and trace mode
-  TioMonitorMode = (mmDisabled = 0, mmRemote, mmFlatFile);
-
   // Anonimous methods for ShowWait & CloseWait
   TioShowWaitProc = reference to procedure;
   TioHideWaitProc = reference to procedure;

@@ -45,10 +45,7 @@ uses
   iORM.ConnectionInfo.Interfaces,
   iORM.DB.ConnectionInfo.Interfaces,
   iORM.Http.ConnectionInfo.Interfaces,
-  iORM.SynchroStrategy.Interfaces,
-  {$IFDEF MSWINDOWS}
-  iORM.DB.ConnectionMonitor
-  {$ENDIF}
+  iORM.SynchroStrategy.Interfaces
 
   ;
 
@@ -129,9 +126,6 @@ type
     class procedure ThreadUseUser(AUserID: Integer; AUserName: String = ''); overload;
     class procedure ThreadUseUser(AUserName: String); overload;
     class procedure ThreadUseClear;
-{$IFDEF MSWINDOWS}
-    class function Monitor: TioConnectionMonitorRef;
-{$ENDIF}
     class procedure _Lock;
     class procedure _Unlock;
   end;
@@ -469,14 +463,6 @@ class function TioConnectionManager.IsEmptyConnectionName(const AConnectionName:
 begin
   Result := (AConnectionName.IsEmpty or (AConnectionName = IO_CONNECTIONDEF_DEFAULTNAME));
 end;
-
-{$IFDEF MSWINDOWS}
-
-class function TioConnectionManager.Monitor: TioConnectionMonitorRef;
-begin
-  Result := TioConnectionMonitor;
-end;
-{$ENDIF}
 
 class procedure TioConnectionManager.RegisterConnectionDef(const AConnectionName: string;
   const AConnectionInfo: IioConnectionInfo);

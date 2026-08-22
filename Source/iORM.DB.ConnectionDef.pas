@@ -37,7 +37,6 @@ interface
 
 uses
   System.Classes,
-  iORM.CommonTypes,
   iORM.DBBuilder.Interfaces,
   iORM.ConnectionDef
   ;
@@ -121,19 +120,6 @@ type
     property OnBeforeCreateOrAlterDB: TioDBBuilderBeforeCreateOrAlterDBEvent read FOnBeforeCreateOrAlterDBEvent write FOnBeforeCreateOrAlterDBEvent;
   end;
 
-  // Class for SQL Monitor functionalities
-  TioSQLMonitor = class(TComponent)
-  strict private
-    FMode: TioMonitorMode;
-    function Get_Version: String;
-    procedure SetMode(const Value: TioMonitorMode);
-  public
-    constructor Create(AOwner: TComponent); override;
-  published
-    property Mode: TioMonitorMode read FMode write SetMode;
-    property _Version: String read Get_Version;
-  end;
-
 implementation
 
 uses
@@ -141,36 +127,10 @@ uses
   System.SysUtils,
   System.StrUtils,
 
-  iORM.ConnectionContainer,
-  iORM,
   iORM.DBBuilder.Factory,
   iORM.DBBuilder.SqlScript.Base
 
   ;
-
-
-{ TioSQLMonitor }
-
-constructor TioSQLMonitor.Create(AOwner: TComponent);
-begin
-  inherited;
-  FMode := TioMonitorMode.mmDisabled;
-end;
-
-function TioSQLMonitor.Get_Version: String;
-begin
-  Result := io.Version;
-end;
-
-procedure TioSQLMonitor.SetMode(const Value: TioMonitorMode);
-begin
-  FMode := Value;
-{$IFDEF MSWINDOWS}
-  // Set the monitor mode
-  if not(csDesigning in ComponentState) then
-    io.Connections.Monitor.Mode := FMode;
-{$ENDIF}
-end;
 
 { TioDBBuilderProperty }
 

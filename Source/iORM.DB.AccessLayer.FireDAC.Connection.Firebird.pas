@@ -36,7 +36,7 @@ unit iORM.DB.AccessLayer.FireDAC.Connection.Firebird;
 interface
 
 uses
-  iORM.DB.Connection
+  iORM.DB.AccessLayer.FireDAC.Connection
 
   ;
 
@@ -45,7 +45,7 @@ type
   // Firebird-specific "probe" connection: DatabaseExists/CreateDatabase attempt
   // the FireDAC-native open themselves (guarded), instead of relying on an
   // already-successfully-opened connection - see TioFireDACAccessLayer.NewProbeConnection.
-  TioFireDACFirebirdConnection = class(TioConnectionDB)
+  TioFireDACFirebirdConnection = class(TioFireDACConnectionDB)
   public
     function DatabaseExists: Boolean; override;
     procedure CreateDatabase; override;
@@ -55,7 +55,7 @@ implementation
 
 uses
   iORM.DB.AccessLayer.FireDAC.ConnectionDefs,
-  iORM.DB.ConnectionDef.Interfaces
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces
 
   ;
 

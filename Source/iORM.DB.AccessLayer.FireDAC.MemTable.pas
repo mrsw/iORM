@@ -31,7 +31,7 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.MemTable;
+unit iORM.DB.AccessLayer.FireDAC.MemTable;
 
 interface
 

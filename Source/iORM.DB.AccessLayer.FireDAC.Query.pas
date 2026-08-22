@@ -31,7 +31,7 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.FireDAC.Query;
+unit iORM.DB.AccessLayer.FireDAC.Query;
 
 interface
 
@@ -130,10 +130,10 @@ uses
 procedure TioFDQuery.CleanConnectionRef;
 begin
   // Remove the reference to the connection
-  // NB: Viene richiamato alla distruzione di una connessione perchè altrimenti avrei un riferimento incrociato
+  // NB: Viene richiamato alla distruzione di una connessione perchï¿½ altrimenti avrei un riferimento incrociato
   // tra la connessione che, attraverso il proprio QueryContainer, manteine un riferimento a tutte le query
   // che sono state preparate ela query che mantiene un riferimento alla connessione al suo interno; in pratica
-  // questo causava molti memory leaks perchè questi oggetti rimanevano in vita perenne in quanto si sostenevano
+  // questo causava molti memory leaks perchï¿½ questi oggetti rimanevano in vita perenne in quanto si sostenevano
   // a vicenda e rendevano inefficace il Reference Count
   FSqlConnection := nil;
 end;

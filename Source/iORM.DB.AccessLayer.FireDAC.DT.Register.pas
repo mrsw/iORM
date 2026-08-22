@@ -45,7 +45,9 @@ uses
 
   iORM.DB.ConnectionDef,
   iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite,
-  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird,
+  iORM.DB.AccessLayer.FireDAC.ConnectionMonitor,
+  iORM.DB.AccessLayer.FireDAC.MemTable
 
   ;
 
@@ -55,6 +57,8 @@ begin
   RegisterSelectionEditor(TioFireDACSQLiteConnectionDef, TioConnectionDefSelectionEditor);
   RegisterComponents('iORM - Connections', [TioFireDACFirebirdConnectionDef]);
   RegisterSelectionEditor(TioFireDACFirebirdConnectionDef, TioConnectionDefSelectionEditor);
+  RegisterComponents('iORM - Connections', [TioSQLMonitor]);
+  RegisterComponents('iORM - DataSet', [TioMemTable]);
 end;
 
 end.

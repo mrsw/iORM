@@ -1,0 +1,54 @@
+package iORM_FireDAC_RT;
+
+{$R *.res}
+{$IFDEF IMPLICITBUILDING This IFDEF should not be used by users}
+{$ALIGN 8}
+{$ASSERTIONS ON}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS ON}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION OFF}
+{$OVERFLOWCHECKS ON}
+{$RANGECHECKS ON}
+{$REFERENCEINFO ON}
+{$SAFEDIVIDE OFF}
+{$STACKFRAMES ON}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST OFF}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $400000}
+{$DEFINE ioDelphiProfessional}
+{$DEFINE DEBUG}
+{$ENDIF IMPLICITBUILDING}
+{$DESCRIPTION 'iORM FireDAC Access Layer Run-Time'}
+{$LIBSUFFIX AUTO}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  iORM_Core_RT;
+
+contains
+  iORM.DB.AccessLayer.FireDAC.Connection in '..\..\Source\iORM.DB.AccessLayer.FireDAC.Connection.pas',
+  iORM.DB.AccessLayer.FireDAC.Connection.Firebird in '..\..\Source\iORM.DB.AccessLayer.FireDAC.Connection.Firebird.pas',
+  iORM.DB.AccessLayer.FireDAC.Connection.SQLite in '..\..\Source\iORM.DB.AccessLayer.FireDAC.Connection.SQLite.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.MySql in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDef.MySql.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDef.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionDefs in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionDefs.pas',
+  iORM.DB.AccessLayer.FireDAC.ConnectionMonitor in '..\..\Source\iORM.DB.AccessLayer.FireDAC.ConnectionMonitor.pas',
+  iORM.DB.AccessLayer.FireDAC.MemTable in '..\..\Source\iORM.DB.AccessLayer.FireDAC.MemTable.pas',
+  iORM.DB.AccessLayer.FireDAC.Query in '..\..\Source\iORM.DB.AccessLayer.FireDAC.Query.pas',
+  iORM.DB.AccessLayer.FireDAC.Script in '..\..\Source\iORM.DB.AccessLayer.FireDAC.Script.pas',
+  iORM.DB.AccessLayer.FireDAC in '..\..\Source\iORM.DB.AccessLayer.FireDAC.pas';
+
+end.

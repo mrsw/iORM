@@ -31,87 +31,59 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.FireDAC.Script;
+unit iORM.DB.AccessLayer.FireDAC.Connection;
 
 interface
+{$I ioGlobalDef.inc}   // iORM global definitions
 
 uses
-  System.Classes,
-  FireDAC.Comp.Script,
+  FireDAC.Comp.UI,
 
-  iORM.Connection.Interfaces,
-  iORM.DB.Script.Interfaces
+  iORM.DB.Connection,
+  iORM.DB.Interfaces,
+  iORM.DB.QueryContainer.Interfaces,
+  iORM.DB.ConnectionInfo.Interfaces
 
   ;
 
 type
 
-  // Classe che incapsula una query
-  TioFireDACScript = class(TInterfacedObject, IioScript)
-  private
-    FConnectionComponent: IioConnection;
-    FScriptComponent: TFDScript;
-    FScript: TStrings;
-    procedure LoadScriptAndCleanFromComments(const ASourceScript: TStrings);
+  // FireDAC-specific connection: adds the FireDAC wait-cursor UI provider on
+  // top of the otherwise generic TioConnectionDB - see NewConnection in
+  // TioFireDACAccessLayer.
+  TioFireDACConnectionDB = class(TioConnectionDB)
+  strict private
+    FFDGUIxWaitCursor: TFDGUIxWaitCursor;
   public
-    constructor Create(const AConnection: IioConnection; const AScript: TStrings);
+    constructor Create(const AConnection: TioInternalSqlConnection; const AQueryContainer: IioQueryContainer; const AConnectionInfo: IioDBConnectionInfo);
     destructor Destroy; override;
-    function Execute: boolean;
   end;
 
 implementation
 
-uses
-  System.SysUtils, FireDAC.Comp.ScriptCommands,
-  iORM.Exceptions, iORM.DB.Connection.Interfaces;
+{ TioFireDACConnectionDB }
 
-{ TioScript }
-
-constructor TioFireDACScript.Create(const AConnection: IioConnection; const AScript: TStrings);
+constructor TioFireDACConnectionDB.Create(const AConnection: TioInternalSqlConnection; const AQueryContainer: IioQueryContainer; const AConnectionInfo: IioDBConnectionInfo);
 begin
-  inherited Create;
-  FScript := TStringList.Create;
-  LoadScriptAndCleanFromComments(AScript);
+  inherited Create(AConnection, AQueryContainer, AConnectionInfo);
+  FFDGUIxWaitCursor := TFDGUIxWaitCursor.Create(nil);
 
-  FConnectionComponent := AConnection; // Per utilizzare il reference counting
-  FScriptComponent := TFDScript.Create(nil);
-  if Assigned(AConnection) and AConnection.IsDBConnection then
-    FScriptComponent.Connection := (AConnection as IioConnectionDB).GetConnection
-  else
-    raise EioGenericException.Create(ClassName, 'Create', '"AConnection" parameter must be a DB connection type');
+{$IFDEF CONSOLE}
+  FFDGUIxWaitCursor.Provider := 'Console';
+{$ELSE}
+  {$IFDEF FRAMEWORK_VCL}
+    FFDGUIxWaitCursor.Provider := 'Forms';
+  {$ENDIF}
+  {$IFDEF FRAMEWORK_FMX}
+    FFDGUIxWaitCursor.Provider := 'FMX';
+  {$ENDIF}
+{$ENDIF}
 end;
 
-destructor TioFireDACScript.Destroy;
+destructor TioFireDACConnectionDB.Destroy;
 begin
-  FScript.Free;
-  FScriptComponent.Free;
+  FFDGUIxWaitCursor.Free;
   inherited;
-end;
-
-function TioFireDACScript.Execute: boolean;
-begin
-  Result := False;
-
-  FConnectionComponent.StartTransaction;
-  try
-    FScriptComponent.ExecuteScript(FScript);
-    FConnectionComponent.Commit;
-    Result := True;
-  except
-    FConnectionComponent.Rollback;
-    raise;
-  end;
-end;
-
-procedure TioFireDACScript.LoadScriptAndCleanFromComments(const ASourceScript: TStrings);
-var
-  LLine: String;
-begin
-  /// This method copy the script into a local TStrings and clean it from all comments
-  /// NB: Due to a problem with firebird when the script ends with comments
-  for LLine in ASourceScript do
-    if not LLine.Trim.StartsWith('--') then
-      FScript.Add(LLine);
 end;
 
 end.

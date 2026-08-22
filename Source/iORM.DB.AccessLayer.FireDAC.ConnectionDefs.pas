@@ -36,7 +36,7 @@ unit iORM.DB.AccessLayer.FireDAC.ConnectionDefs;
 interface
 
 uses
-  iORM.DB.ConnectionDef.Interfaces
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Interfaces
 
   ;
 
