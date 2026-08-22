@@ -12,6 +12,7 @@ uses
 type
   IioConnectionInfo = interface
     ['{05368F43-8543-4263-8AD9-1E2BB3C05EDF}']
+    function GetAccessLayerID: string;
     function GetConnectionName: string;
     function GetParams: TStrings;
     function GetPassword: string;
@@ -20,6 +21,7 @@ type
     function GetSynchroStrategy: IioSynchroStrategy_Client;
     function GetUserName: String;
     procedure SetSynchroStrategy(const Value: IioSynchroStrategy_Client);
+    property AccessLayerID: string read GetAccessLayerID;
     property ConnectionName: string read GetConnectionName;
     property Params: TStrings read GetParams;
     property Password: string read GetPassword;

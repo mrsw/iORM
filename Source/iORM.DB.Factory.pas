@@ -96,7 +96,7 @@ uses
 {$IFNDEF ioDelphiProfessional}
   iORM.DB.MSSqlServer.SqlGenerator, iORM.DB.MSSqlServer.SqlDataConverter,
 {$ENDIF}
-  iORM.DB.SQL.Destination, iORM.Http.Connection, iORM.DB.AccessLayer,
+  iORM.DB.SQL.Destination, iORM.Http.Connection, iORM.AccessLayer, iORM.DB.AccessLayer.Interfaces,
   iORM.DB.ConnectionInfo.Interfaces, iORM.DB.Connection.Interfaces, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces,
   iORM.Where.SqlItems;
 
@@ -145,7 +145,7 @@ var
   LConnectionInfo: IioConnectionInfo;
   function NewConnectionDB: IioConnectionDB;
   begin
-    Result := TioDBAccessLayerRegistry.GetAccessLayer((LConnectionInfo as IioDBConnectionInfo).AccessLayerID).NewConnection(AConnectionName);
+    Result := (TioAccessLayerRegistry.GetAccessLayer(LConnectionInfo.AccessLayerID) as IioDBAccessLayer).NewConnection(AConnectionName);
   end;
   function NewConnectionHttp: IioConnectionHttp;
   begin
@@ -185,7 +185,7 @@ begin
   // ...else create a new query and insert it in the QueryContainer of the connection
   if not (LConnection as IioQueryContainer).TryGetQuery(AQueryIdentity, Result) then
   begin
-    Result := TioDBAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID)
+    Result := (TioAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID) as IioDBAccessLayer)
       .NewQuery(LConnection as IioConnectionDB);
     (Result.Connection as IioQueryContainer).AddQuery(AQueryIdentity, Result);
   end;
@@ -202,7 +202,7 @@ begin
   if not LConnection.IsDBConnection then
     raise EioGenericException.Create(Self.ClassName, 'Script' + 'Operation not allowed by this type of connection');
   // Create the script component instance
-  Result := TioDBAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID)
+  Result := (TioAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID) as IioDBAccessLayer)
     .NewScript(LConnection, AScript);
 end;
 

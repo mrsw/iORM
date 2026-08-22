@@ -19,7 +19,6 @@ uses
 type
   IioDBConnectionInfo = interface(IioConnectionInfo)
     ['{D2B16BBA-F685-4A53-86C6-478604F9EC2A}']
-    function GetAccessLayerID: string;
     function GetCharSet: String;
     function GetCollation: string;
     function GetNativeBoolean: boolean;
@@ -33,7 +32,6 @@ type
     function GetSqlDataConverter: IioSqlDataConverter;
     function GetSqlGenerator: TioSqlGeneratorRef;
     procedure SetForceAlterSchemaTables(const Value: boolean);
-    property AccessLayerID: string read GetAccessLayerID;
     property CharSet: String read GetCharSet;
     property Collation: String read GetCollation;
     property DBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef read GetDBBuilderDBAnalyzer;

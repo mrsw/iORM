@@ -410,8 +410,9 @@
         <DCCReference Include="..\..\Source\iORM.DBBuilder.Schema.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.pas"/>
+        <DCCReference Include="..\..\Source\iORM.AccessLayer.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.AccessLayer.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.AccessLayer.Interfaces.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.AccessLayer.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.Types.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.SQL.Destination.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.SQL.DataConverter.Interfaces.pas"/>

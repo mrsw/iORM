@@ -27,6 +27,7 @@ type
   protected
     function BuildConnectionName: string; virtual;
     function BuildConnectionInfo: IioConnectionInfo; virtual; abstract;
+    function GetAccessLayerID: string; virtual;
     procedure DoAfterRegister;
     procedure DoBeforeRegister;
     procedure InitConnectionDef; virtual;
@@ -39,6 +40,7 @@ type
 
     procedure RegisterConnectionDef; virtual;
     // Properties
+    property AccessLayerID: string read GetAccessLayerID;
     property AsDefault: Boolean read FAsDefault write SetAsDefault;
     property IsRegistered: Boolean read FIsRegistered;
     property Persistent: Boolean read FPersistent write FPersistent;
@@ -95,6 +97,11 @@ procedure TioCustomConnectionDef.DoBeforeRegister;
 begin
   if Assigned(FOnBeforeRegister) then
     FOnBeforeRegister(Self);
+end;
+
+function TioCustomConnectionDef.GetAccessLayerID: string;
+begin
+  Result := '';
 end;
 
 function TioCustomConnectionDef.GetConnectionName: string;

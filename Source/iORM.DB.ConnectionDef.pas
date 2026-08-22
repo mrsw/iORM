@@ -91,7 +91,6 @@ type
     FQuotedIdentifiers: boolean;
   protected
     function DBBuilder: IioDBBuilderEngine; virtual;
-    function GetAccessLayerID: string; virtual; abstract;
     function GetFullPathDatabase: string;
     procedure InitConnectionDef; override;
   public
@@ -102,7 +101,6 @@ type
     procedure RegisterConnectionDef; override;
 
     // Properties
-    property AccessLayerID: string read GetAccessLayerID;
     property AutoCreateDB: TioDBBuilderProperty read FAutoCreateDBProps write FAutoCreateDBProps;
     property CharSet: String read FCharSet write FCharSet;
     property Collation: String read FCollation write FCollation;

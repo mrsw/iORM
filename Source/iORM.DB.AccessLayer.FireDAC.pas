@@ -65,7 +65,7 @@ uses
   iORM.DB.QueryContainer,
   iORM.DB.FireDAC.Query,
   iORM.DB.FireDAC.Script,
-  iORM.DB.AccessLayer
+  iORM.AccessLayer
 {$IFDEF MSWINDOWS}
   , FireDAC.Stan.Intf,
   iORM.DB.ConnectionMonitor
@@ -113,8 +113,12 @@ begin
   Result := TioFireDACScript.Create(AConnection, AScript);
 end;
 
+var
+  GFireDACAccessLayer: IioDBAccessLayer;
+
 initialization
 
-TioDBAccessLayerRegistry.RegisterAccessLayer('FireDAC', TioFireDACAccessLayer.Create);
+GFireDACAccessLayer := TioFireDACAccessLayer.Create;
+TioAccessLayerRegistry.RegisterAccessLayer('FireDAC', GFireDACAccessLayer);
 
 end.

@@ -54,7 +54,9 @@ Per contro, `iORM.LiveBindings.*` (adapter per grid/binding), i generatori SQL p
 >
 > Il concetto del PDF è un altro asse completamente ortogonale: **quale libreria** parla fisicamente col database quando la strategia è «DB» (FireDAC oppure Zeos). Riusare lo stesso nome per i due creerebbe ambiguità permanente nel codice e nelle conversazioni future.
 >
-> Il nuovo concetto si chiama **Access Layer** (`IioDBAccessLayer`, `TioDBAccessLayerRegistry`, proprietà `AccessLayerID`); `PersistenceStrategy` resta esattamente dov'è, col significato che ha oggi.
+> Il nuovo concetto si chiama **Access Layer**; `PersistenceStrategy` resta esattamente dov'è, col significato che ha oggi.
+>
+> **✅ Corretto durante l'implementazione della Fase 4a**: "Access Layer" è un concetto generale — qualunque modo di accedere ai dati, non solo un DB diretto — esattamente come `IioConnection` ha le specializzazioni sorelle `IioConnectionDB`/`IioConnectionHttp`. Il registro e l'interfaccia base sono quindi generici: `IioAccessLayer` (marker, `iORM.AccessLayer.Interfaces.pas`) e `TioAccessLayerRegistry` (`iORM.AccessLayer.pas`), entrambi nel core, nessun riferimento DB. `IioDBAccessLayer` (`iORM.DB.AccessLayer.Interfaces.pas`) è la specializzazione DB, `interface(IioAccessLayer)`, con `NewConnection`/`NewQuery`/`NewScript`. Verificato nel codice: `TioHttpConnectionDef` discende direttamente da `TioCustomConnectionDef` (non da `TioDBConnectionDef`) — quindi anche `AccessLayerID` doveva salire alla base comune: `property AccessLayerID` vive ora su `IioConnectionInfo`/`TioConnectionInfo` e su `TioCustomConnectionDef` (get-only, default `''` — non astratto, per non rompere `TioHttpConnectionDef` che oggi non partecipa ancora al routing Access Layer), non più sulle sole specializzazioni DB.
 
 ---
 
@@ -156,8 +158,13 @@ PROPOSTO
 In termini di codice, la parte nuova si riduce a poco:
 
 ```delphi
-// nuova interfaccia, una per libreria di accesso
-IioDBAccessLayer = interface
+// interfaccia generica, radice comune a DB e (in futuro) HTTP/altro
+IioAccessLayer = interface
+  ['{...}']
+end;
+
+// specializzazione DB, una per libreria di accesso
+IioDBAccessLayer = interface(IioAccessLayer)
   ['{...}']
   // Il core passa solo il nome della connessione: Database, Server, credenziali,
   // DriverID, ... restano privati dell'Access Layer, che li conserva quando il
@@ -320,7 +327,7 @@ I due call-site reali e strutturali sono lato server HTTP, e in entrambi il `TFD
 | **1** | Rimuovere `TioConnectionType`, isolare il connection-def dal core | Eliminare l'enum e il metodo morto `ConnectionTypeToStrategy`. Smettere di far dipendere qualunque interfaccia core da `IIoConnectionDef = IFDStanConnectionDef`: il tipo resta, ma diventa un dettaglio privato di FireDAC, non più visibile fuori da lì. Verificabile a compilazione: nessun comportamento cambia ancora, cambia solo dove vive il dato. |
 | **2** | Completare la quotatura del testo delle query | Indipendente dal resto: implementare `FieldNameToSqlFieldName` secondo `QuotedIdentifiers` in `TioSqlDataConverterFirebird`/`SqLite`/`MySql`, correggere MSSQL perché la rispetti invece di forzare sempre le parentesi quadre, aggiungere `TableNameToSqlTableName` (speculare, §6) e farlo chiamare da `TioTable.GetSql` al posto del riuso provvisorio del metodo dei campi. Nessuna dipendenza dall'Access Layer: si può fare da subito. |
 | **3** | Quotatura della DDL (separata, non urgente) | Disegnare e uniformare la quotatura di `CREATE`/`ALTER TABLE` (oggi tre regole scollegate: Firebird nessuna, SQLite sempre sui campi, MSSQL sempre sulle tabelle — §6). Deliberatamente dopo la Fase 2 e su un meccanismo proprio, non condiviso con `IioSqlDataConverter`: la DDL ha un ciclo di vita ed esigenze diverse dalla query. Da riprendere quando le Fasi 1-2 sono chiuse, non bloccante per il resto. |
-| **4a** ✅ | Access Layer dietro FireDAC — solo factory (connessione/query/script) | **Fatto.** `IioDBAccessLayer`/`TioDBAccessLayerRegistry` (generici, core), `AccessLayerID` su `IioDBConnectionInfo`/`TioDBConnectionDef` (get-only su interfaccia/core, impostata da ciascun ConnectionDef leaf FireDAC, **nessun default nel core** — se una connessione non la imposta il lookup fallisce esplicitamente, non silenziosamente). `TioDbFactory.NewConnection/Query/Script` instradano tramite il registry. Tutto ciò che è FireDAC-specifico (`TioFireDACAccessLayer`, `TioFireDACConnectionDef` e le tre classi leaf rinominate con prefisso libreria, vedi §4) è stato spostato/rinominato fuori dal pacchetto core — pronto per un pacchetto Delphi dedicato (creazione del `.dpk`/`.dproj` a cura dell'utente). `TioDBConnectionDef` (core) non ha più `ConnectionDef`/`GetConnectionDef` in nessuna forma. |
+| **4a** ✅ | Access Layer dietro FireDAC — solo factory (connessione/query/script) | **Fatto, poi rivisto** (`IioAccessLayer`/`TioAccessLayerRegistry` generalizzati, `AccessLayerID` spostato alla base comune — vedi §3) prima di iniziare la Fase 4b. `IioDBAccessLayer`/`TioDBAccessLayerRegistry` (generici, core), `AccessLayerID` su `IioDBConnectionInfo`/`TioDBConnectionDef` (get-only su interfaccia/core, impostata da ciascun ConnectionDef leaf FireDAC, **nessun default nel core** — se una connessione non la imposta il lookup fallisce esplicitamente, non silenziosamente). `TioDbFactory.NewConnection/Query/Script` instradano tramite il registry. Tutto ciò che è FireDAC-specifico (`TioFireDACAccessLayer`, `TioFireDACConnectionDef` e le tre classi leaf rinominate con prefisso libreria, vedi §4) è stato spostato/rinominato fuori dal pacchetto core — pronto per un pacchetto Delphi dedicato (creazione del `.dpk`/`.dproj` a cura dell'utente). `TioDBConnectionDef` (core) non ha più `ConnectionDef`/`GetConnectionDef` in nessuna forma. |
 | **4b** | DDL a scatola nera + pulizia `TioConnectionManager` | Non ancora iniziata. `DatabaseExists`/`CreateDatabase`/`OpenAdminConnection` (§5) per Firebird (trucco `OpenMode`, oggi in `iORM.DBBuilder.Strategy.Firebird.pas`) e SQLite (`FileExists`, oggi `iORM.DBBuilder.Strategy.SqLite.pas`/`iORM.ConnectionContainer.pas.GetDatabaseFileName`). Insieme: `TioConnectionManager.NewConnectionDef`/`GetConnectionDefByName`/`GetCurrentConnectionDef` (`iORM.ConnectionContainer.pas`) smettono di chiamare `FDManager` direttamente — stesso debito, stessi call site, lasciato esplicitamente in sospeso durante la Fase 4a per non farla esplodere di dimensione. |
 | **5** | Estrarre FireDAC e il client HTTP nei rispettivi package, rinominare i componenti | Spostare le unit implementative in `iORM_FireDAC_RT.dpk`/`iORM_Http_REST_RT.dpk`; rinominare le quattro classi `TioXxxConnectionDef` con prefisso di libreria (`TioFDFirebirdConnectionDef`, …) per convivere con altre librerie nello stesso progetto. `iORM_CORE_RT` smette di richiedere pacchetti FireDAC o REST. |
 | **6** | Chiudere `ToMemTable` | Serializzazione diretta cursore→JSON nei due call-site HTTP-server; rimozione di `ToMemTable` da `IioWhere`/`IioSQLDestination`; sistemare il call-site di test. Decisione su `TioMemTable` orfano (§9) presa insieme all'utente prima di toccarlo. |

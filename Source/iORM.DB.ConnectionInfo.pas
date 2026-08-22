@@ -20,7 +20,6 @@ uses
 type
   TioDBConnectionInfo = class(TioConnectionInfo, IioDBConnectionInfo)
   private
-    FAccessLayerID: string;
     FKeyGenerationTime: TioKeyGenerationTime;
     FCharSet: string;
     FCollation: String;
@@ -33,8 +32,6 @@ type
     FSqlDataConverter: IioSqlDataConverter;
     FSqlGenerator: TioSqlGeneratorRef;
     FDBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
-    function GetAccessLayerID: string;
-    procedure SetAccessLayerID(const Value: string);
     function GetKeyGenerationTime: TioKeyGenerationTime;
     function GetCollation: String;
     function GetQuotedIdentifiers: Boolean;
@@ -60,7 +57,6 @@ type
       const ASqlGenerator: TioSqlGeneratorRef; const ADBBuilderSqlGenerator: TioDBBuilderSqlGeneratorRef;
       const ADBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef); reintroduce;
 
-    property AccessLayerID: string read GetAccessLayerID write SetAccessLayerID;
     property CharSet: string read GetCharSet write SetCharSet;
     property Collation: String read GetCollation write SetCollation;
     property DBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef read GetDBBuilderDBAnalyzer;
@@ -96,11 +92,6 @@ begin
   FSqlGenerator := ASqlGenerator;
   FDBBuilderSqlGenerator := ADBBuilderSqlGenerator;
   FDBBuilderDBAnalyzer := ADBBuilderDBAnalyzer;
-end;
-
-function TioDBConnectionInfo.GetAccessLayerID: string;
-begin
-  Result := FAccessLayerID;
 end;
 
 function TioDBConnectionInfo.GetDBBuilderDBAnalyzer: TioDBBuilderDBAnalyzerRef;
@@ -161,11 +152,6 @@ end;
 function TioDBConnectionInfo.GetSqlGenerator: TioSqlGeneratorRef;
 begin
   Result := FSqlGenerator;
-end;
-
-procedure TioDBConnectionInfo.SetAccessLayerID(const Value: string);
-begin
-  FAccessLayerID := Value;
 end;
 
 procedure TioDBConnectionInfo.SetCharSet(const Value: string);

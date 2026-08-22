@@ -38,6 +38,7 @@ interface
 uses
   System.Classes,
 
+  iORM.AccessLayer.Interfaces,
   iORM.Connection.Interfaces,
   iORM.DB.Connection.Interfaces,
   iORM.DB.Query.Interfaces,
@@ -47,7 +48,7 @@ uses
 
 type
 
-  IioDBAccessLayer = interface
+  IioDBAccessLayer = interface(IioAccessLayer)
     ['{D42896D9-953B-4DDC-AF12-8EF86FAF5D1C}']
     function NewConnection(const AConnectionName: string): IioConnectionDB;
     function NewQuery(const AConnection: IioConnectionDB): IioQuery;

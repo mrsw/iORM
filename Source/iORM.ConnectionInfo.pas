@@ -16,11 +16,14 @@ type
   private
     FStrategy: TioPersistenceStrategyRef;
     FSynchroStrategy: IioSynchroStrategy_Client;
+    FAccessLayerID: string;
     FConnectionName: String;
     FPassword: String;
     FPersistent: Boolean;
     FUserName: String;
     FParams: TStringList;
+    function GetAccessLayerID: string;
+    procedure SetAccessLayerID(const Value: string);
     function GetConnectionName: string;
     function GetPassword: string;
     function GetPersistent: Boolean;
@@ -36,6 +39,7 @@ type
   public
     constructor Create(const AConnectionName: String; const APersistent: Boolean; const AStrategy: TioPersistenceStrategyRef); reintroduce;
     destructor Destroy; override;
+    property AccessLayerID: string read GetAccessLayerID write SetAccessLayerID;
     property ConnectionName: string read GetConnectionName;
     property Params: TStrings read GetParams write SetParams;
     property Password: string read GetPassword write SetPassword;
@@ -71,6 +75,11 @@ begin
   inherited;
 end;
 
+function TioConnectionInfo.GetAccessLayerID: string;
+begin
+  Result := FAccessLayerID;
+end;
+
 function TioConnectionInfo.GetConnectionName: string;
 begin
   Result := FConnectionName;
@@ -104,6 +113,11 @@ end;
 function TioConnectionInfo.GetUserName: String;
 begin
   Result := FUserName;
+end;
+
+procedure TioConnectionInfo.SetAccessLayerID(const Value: string);
+begin
+  FAccessLayerID := Value;
 end;
 
 procedure TioConnectionInfo.SetParams(const Value: TStrings);

@@ -31,27 +31,27 @@
   *                                                                          *
   ****************************************************************************
 }
-unit iORM.DB.AccessLayer;
+unit iORM.AccessLayer;
 
 interface
 
 uses
   System.Generics.Collections,
 
-  iORM.DB.AccessLayer.Interfaces
+  iORM.AccessLayer.Interfaces
 
   ;
 
 type
 
-  TioDBAccessLayerRegistry = class
+  TioAccessLayerRegistry = class
   strict private
-    class var FRegistry: TDictionary<string, IioDBAccessLayer>;
+    class var FRegistry: TDictionary<string, IioAccessLayer>;
     class constructor Create;
     class destructor Destroy;
   public
-    class procedure RegisterAccessLayer(const AAccessLayerID: string; const AAccessLayer: IioDBAccessLayer);
-    class function GetAccessLayer(const AAccessLayerID: string): IioDBAccessLayer;
+    class procedure RegisterAccessLayer(const AAccessLayerID: string; const AAccessLayer: IioAccessLayer);
+    class function GetAccessLayer(const AAccessLayerID: string): IioAccessLayer;
   end;
 
 implementation
@@ -63,25 +63,25 @@ uses
 
   ;
 
-{ TioDBAccessLayerRegistry }
+{ TioAccessLayerRegistry }
 
-class constructor TioDBAccessLayerRegistry.Create;
+class constructor TioAccessLayerRegistry.Create;
 begin
-  FRegistry := TDictionary<string, IioDBAccessLayer>.Create;
+  FRegistry := TDictionary<string, IioAccessLayer>.Create;
 end;
 
-class destructor TioDBAccessLayerRegistry.Destroy;
+class destructor TioAccessLayerRegistry.Destroy;
 begin
   FRegistry.Free;
 end;
 
-class function TioDBAccessLayerRegistry.GetAccessLayer(const AAccessLayerID: string): IioDBAccessLayer;
+class function TioAccessLayerRegistry.GetAccessLayer(const AAccessLayerID: string): IioAccessLayer;
 begin
   if not FRegistry.TryGetValue(AAccessLayerID, Result) then
     raise EioGenericException.Create(ClassName, 'GetAccessLayer', Format('AccessLayer "%s" not registered.', [AAccessLayerID]));
 end;
 
-class procedure TioDBAccessLayerRegistry.RegisterAccessLayer(const AAccessLayerID: string; const AAccessLayer: IioDBAccessLayer);
+class procedure TioAccessLayerRegistry.RegisterAccessLayer(const AAccessLayerID: string; const AAccessLayer: IioAccessLayer);
 begin
   FRegistry.AddOrSetValue(AAccessLayerID, AAccessLayer);
 end;
