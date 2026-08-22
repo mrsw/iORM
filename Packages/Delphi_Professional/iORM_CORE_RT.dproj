@@ -230,11 +230,7 @@
         <DCCReference Include="dbrtl.dcp"/>
         <DCCReference Include="bindengine.dcp"/>
         <DCCReference Include="bindcomp.dcp"/>
-        <DCCReference Include="FireDACCommon.dcp"/>
-        <DCCReference Include="FireDAC.dcp"/>
-        <DCCReference Include="FireDACCommonDriver.dcp"/>
         <DCCReference Include="DbxCommonDriver.dcp"/>
-        <DCCReference Include="FireDACIBDriver.dcp"/>
         <DCCReference Include="soaprtl.dcp"/>
         <DCCReference Include="CustomIPTransport.dcp"/>
         <DCCReference Include="RESTComponents.dcp"/>
@@ -242,8 +238,6 @@
         <DCCReference Include="IndyProtocols.dcp"/>
         <DCCReference Include="IndyCore.dcp"/>
         <DCCReference Include="IndyIPClient.dcp"/>
-        <DCCReference Include="FireDACCommonODBC.dcp"/>
-        <DCCReference Include="FireDACSqliteDriver.dcp"/>
         <DCCReference Include="..\..\Source\iORM.Attributes.pas"/>
         <DCCReference Include="..\..\Source\iORM.CommonTypes.pas"/>
         <DCCReference Include="..\..\Source\iORM.Context.Container.pas"/>
