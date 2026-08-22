@@ -5,11 +5,11 @@ interface
 uses
   Classes, SysUtils, uniGUIServer, uniGUIMainModule, uniGUIApplication, uIdCustomHTTPServer,
   uniGUITypes, iORM, iORM.Attributes, iORM.CommonTypes,
-  iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef, iORM.Abstraction.uniGUI;
+  iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite, iORM.Abstraction.uniGUI;
 
 type
   TUniServerModule = class(TUniGUIServerModule)
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     ioUniGUI1: TioUniGUI;
     procedure SQLiteConnAfterCreateOrAlterDB(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderEngineResult;
       const AScript, AWarnings: TStrings);

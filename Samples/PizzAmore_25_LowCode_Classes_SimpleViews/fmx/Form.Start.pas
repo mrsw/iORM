@@ -6,6 +6,7 @@ uses
   System.SysUtils, System.Types, System.UITypes, System.Classes, System.Variants,
   FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics, FMX.Dialogs, FMX.Objects, FMX.Layouts, FMX.StdCtrls, FMX.Controls.Presentation, FMX.TabControl,
   System.Actions, FMX.ActnList, iORM.Abstraction.FMX, iORM, iORM.Attributes, iORM.CommonTypes, iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite,
   iORM.MVVM.Interfaces, iORM.MVVM.ViewContextProvider, iORM.StdActions.Fmx, Data.Bind.GenData, Fmx.Bind.GenData, iORM.Where.Interfaces, Data.Bind.Components,
   Data.Bind.ObjectScope, iORM.LiveBindings.PrototypeBindSource.Custom, iORM.LiveBindings.PrototypeBindSource.Master,
   FireDAC.Phys.SQLiteWrapper.Stat, FMX.Edit, iORM.SynchroStrategy.Interfaces, System.Generics.Collections, iORM.SynchroStrategy.Custom,
@@ -29,13 +30,13 @@ type
     ImageLogo: TImage;
     ActionList1: TActionList;
     ioFMX1: TioFMX;
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     VCProvider: TioViewContextProvider;
     acQuit: TioBSCloseQuery;
     acShowCustomers: TioBSShowOrSelect;
     acShowPizzas: TioBSShowOrSelect;
     acShowOrders: TioBSShowOrSelect;
-    ServerConn: TioSQLiteConnectionDef;
+    ServerConn: TioFireDACSQLiteConnectionDef;
     SynchroStrategy: TioEtmSynchroStrategy_Client;
     HttpConn: TioHttpConnectionDef;
     ButtonDoSynchronization: TButton;

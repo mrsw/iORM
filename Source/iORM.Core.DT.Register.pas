@@ -71,9 +71,6 @@ uses
   iORM.DT.ViewModel.Wizard,
   iORM.DT.CompAutoUses,
   iORM.DT.Editors.VMAction,
-  iORM.DB.ConnectionDef.SQLite,
-  iORM.DB.ConnectionDef.Firebird,
-  iORM.DB.ConnectionDef.MySql,
   iORM.DB.ConnectionDef.HTTP
 
   ;
@@ -86,10 +83,6 @@ begin
   // Connection components
   RegisterComponents('iORM - Connections', [TioHttpConnectionDef]);
   RegisterSelectionEditor(TioHttpConnectionDef, TioConnectionDefSelectionEditor);
-  RegisterComponents('iORM - Connections', [TioSQLiteConnectionDef]);
-  RegisterSelectionEditor(TioSQLiteConnectionDef, TioConnectionDefSelectionEditor);
-  RegisterComponents('iORM - Connections', [TioFirebirdConnectionDef]);
-  RegisterSelectionEditor(TioFirebirdConnectionDef, TioConnectionDefSelectionEditor);
 {$IFNDEF ioDelphiProfessional}
   RegisterComponents('iORM - Connections', [TioSQLServerConnectionDef]);
   RegisterSelectionEditor(TioSQLServerConnectionDef, TioConnectionDefSelectionEditor);

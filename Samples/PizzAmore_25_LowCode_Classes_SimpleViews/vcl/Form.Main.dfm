@@ -8610,7 +8610,7 @@ object MainForm: TMainForm
     Left = 18
     Top = 265
   end
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = False
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'
@@ -8684,7 +8684,7 @@ object MainForm: TMainForm
     Left = 157
     Top = 265
   end
-  object FirebirdConn: TioFirebirdConnectionDef
+  object FirebirdConn: TioFireDACFirebirdConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     CharSet = 'utf8'

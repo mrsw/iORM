@@ -74,7 +74,7 @@ object MainForm: TMainForm
     Left = 264
     Top = 144
   end
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'
@@ -89,7 +89,7 @@ object MainForm: TMainForm
     Left = 264
     Top = 80
   end
-  object FirebirdConn: TioFirebirdConnectionDef
+  object FirebirdConn: TioFireDACFirebirdConnectionDef
     AsDefault = False
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.FDB'
     DatabaseStdFolder = sfDocuments

@@ -7,13 +7,14 @@ uses
   System.Classes,
   Web.HTTPApp,
   MVCFramework, iORM, iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef, iORM.Abstraction.VCL,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite,
   iORM.SynchroStrategy.Interfaces, iORM.SynchroStrategy.Custom, iORM.SynchroStrategy.EtmBased, iORM.Attributes, iORM.CommonTypes;
 
 type
   TMyWebModule = class(TWebModule)
-    FirebirdConn: TioFirebirdConnectionDef;
+    FirebirdConn: TioFireDACFirebirdConnectionDef;
     ioVCL1: TioVCL;
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     ioEtmSynchroStrategy_Server1: TioEtmSynchroStrategy_Server;
     procedure WebModuleCreate(Sender: TObject);
     procedure WebModuleDestroy(Sender: TObject);

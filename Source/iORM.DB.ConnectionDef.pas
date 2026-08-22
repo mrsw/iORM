@@ -39,8 +39,7 @@ uses
   System.Classes,
   iORM.CommonTypes,
   iORM.DBBuilder.Interfaces,
-  iORM.ConnectionDef,
-  iORM.DB.ConnectionDef.Interfaces
+  iORM.ConnectionDef
   ;
 
 type
@@ -77,7 +76,6 @@ type
     // Fields
     FAutoCreateDBProps: TioDBBuilderProperty;
     FCharSet: String;
-    FConnectionDef: IIoConnectionDef;
     FDatabase: String;
     FDatabaseStdFolder: TioDBStdFolder;
     FEncrypt: String;
@@ -93,8 +91,8 @@ type
     FQuotedIdentifiers: boolean;
   protected
     function DBBuilder: IioDBBuilderEngine; virtual;
+    function GetAccessLayerID: string; virtual; abstract;
     function GetFullPathDatabase: string;
-    function GetConnectionDef: IIoConnectionDef; virtual; abstract;
     procedure InitConnectionDef; override;
   public
     constructor Create(AOwner: TComponent); override;
@@ -104,10 +102,10 @@ type
     procedure RegisterConnectionDef; override;
 
     // Properties
+    property AccessLayerID: string read GetAccessLayerID;
     property AutoCreateDB: TioDBBuilderProperty read FAutoCreateDBProps write FAutoCreateDBProps;
     property CharSet: String read FCharSet write FCharSet;
     property Collation: String read FCollation write FCollation;
-    property ConnectionDef: IIoConnectionDef read FConnectionDef;
     property Database: String read FDatabase write FDatabase;
     property DatabaseStdFolder: TioDBStdFolder read FDatabaseStdFolder write FDatabaseStdFolder;
     property Encrypt: String read FEncrypt write FEncrypt;
@@ -280,8 +278,6 @@ end;
 procedure TioDBConnectionDef.InitConnectionDef;
 begin
   inherited;
-
-  FConnectionDef := GetConnectionDef;
 end;
 
 procedure TioDBConnectionDef.RegisterConnectionDef;

@@ -1,4 +1,4 @@
-unit iORM.DB.ConnectionDef.Firebird;
+unit iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird;
 
 interface
 
@@ -8,6 +8,7 @@ uses
   iORM.CommonTypes,
   iORM.DBBuilder.Interfaces,
   iORM.DB.ConnectionDef,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef,
   iORM.ConnectionInfo.Interfaces,
   iORM.DB.ConnectionDef.Interfaces
 
@@ -16,7 +17,7 @@ uses
 
 type
   // Class for Firebird connection
-  TioFirebirdConnectionDef = class(TioDBConnectionDef)
+  TioFireDACFirebirdConnectionDef = class(TioFireDACConnectionDef)
   strict private
     FSQLDialect: TioSQLDialect;
   protected
@@ -73,9 +74,9 @@ uses
 
   ;
 
-{ TioFirebirdConnectionDef }
+{ TioFireDACFirebirdConnectionDef }
 
-function TioFirebirdConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+function TioFireDACFirebirdConnectionDef.BuildConnectionInfo: IioConnectionInfo;
 var
   LConnectionInfo: TioDBConnectionInfo;
 begin
@@ -99,11 +100,12 @@ begin
   LConnectionInfo.NativeBoolean := False;
   LConnectionInfo.QuotedIdentifiers := QuotedIdentifiers;
   LConnectionInfo.Params := ConnectionDef.Params;
+  LConnectionInfo.AccessLayerID := GetAccessLayerID;
 
   Result := LConnectionInfo;
 end;
 
-constructor TioFirebirdConnectionDef.Create(AOwner: TComponent);
+constructor TioFireDACFirebirdConnectionDef.Create(AOwner: TComponent);
 begin
   inherited;
   FSQLDialect := TioSQLDialect.sqlDialect3;
@@ -111,20 +113,20 @@ begin
   Port := 3050;
 end;
 
-function TioFirebirdConnectionDef.DBBuilder: IioDBBuilderEngine;
+function TioFireDACFirebirdConnectionDef.DBBuilder: IioDBBuilderEngine;
 begin
   inherited
   // Only to elevate the method visibility
 end;
 
-function TioFirebirdConnectionDef.GetConnectionDef: IIoConnectionDef;
+function TioFireDACFirebirdConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
 //  Result := TioConnectionManager.NewFirebirdConnectionDef(Server, GetFullPathDatabase, UserName, Password, CharSet,
 //    AsDefault, Persistent, Pooled, Name);
   Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
 end;
 
-procedure TioFirebirdConnectionDef.InitConnectionDef;
+procedure TioFireDACFirebirdConnectionDef.InitConnectionDef;
 var
   LFullDBName: string;
 begin

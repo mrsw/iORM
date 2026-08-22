@@ -406,13 +406,12 @@
         <DCCReference Include="..\..\Source\iORM.ETM.Interceptor.pas"/>
         <DCCReference Include="..\..\Source\iORM.ETM.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.StdActions.CommonBehaviour.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.SQLite.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.Firebird.pas"/>
-        <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.MySql.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionDef.HTTP.pas"/>
         <DCCReference Include="..\..\Source\iORM.DBBuilder.Schema.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.ConnectionInfo.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.AccessLayer.Interfaces.pas"/>
+        <DCCReference Include="..\..\Source\iORM.DB.AccessLayer.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.Types.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.SQL.Destination.Interfaces.pas"/>
         <DCCReference Include="..\..\Source\iORM.DB.SQL.DataConverter.Interfaces.pas"/>

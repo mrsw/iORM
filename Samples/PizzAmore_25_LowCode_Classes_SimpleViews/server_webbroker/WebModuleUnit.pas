@@ -4,14 +4,15 @@ interface
 
 uses
   System.SysUtils, System.Classes, Web.HTTPApp, iORM.Http.WebBroker.Producer, iORM, iORM.Attributes, iORM.CommonTypes, iORM.DBBuilder.Interfaces,
-  iORM.DB.ConnectionDef, iORM.Abstraction.VCL, iORM.SynchroStrategy.Interfaces, iORM.SynchroStrategy.Custom, iORM.SynchroStrategy.EtmBased;
+  iORM.DB.ConnectionDef, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite, iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird,
+  iORM.Abstraction.VCL, iORM.SynchroStrategy.Interfaces, iORM.SynchroStrategy.Custom, iORM.SynchroStrategy.EtmBased;
 
 type
   TWebModule2 = class(TWebModule)
     ioWebBrokerProducer1: TioWebBrokerProducer;
     ioVCL1: TioVCL;
-    SQLiteConn: TioSQLiteConnectionDef;
-    FirebirdConn: TioFirebirdConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
+    FirebirdConn: TioFireDACFirebirdConnectionDef;
     ioEtmSynchroStrategy_Server1: TioEtmSynchroStrategy_Server;
     procedure WebModule2DefaultHandlerAction(Sender: TObject;
       Request: TWebRequest; Response: TWebResponse; var Handled: Boolean);

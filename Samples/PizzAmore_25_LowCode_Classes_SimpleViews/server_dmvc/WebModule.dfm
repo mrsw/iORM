@@ -4,7 +4,7 @@ object MyWebModule: TMyWebModule
   Actions = <>
   Height = 225
   Width = 415
-  object FirebirdConn: TioFirebirdConnectionDef
+  object FirebirdConn: TioFireDACFirebirdConnectionDef
     AsDefault = False
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.FDB'
     DatabaseStdFolder = sfDocuments
@@ -24,7 +24,7 @@ object MyWebModule: TMyWebModule
     Left = 232
     Top = 48
   end
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'

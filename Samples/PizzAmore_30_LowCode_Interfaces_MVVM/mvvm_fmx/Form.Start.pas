@@ -6,7 +6,7 @@ uses
   System.SysUtils, System.Types, System.UITypes, System.Classes, System.Variants,
   FMX.Types, FMX.Controls, FMX.Forms, FMX.Graphics, FMX.Dialogs, FMX.StdCtrls, FMX.Controls.Presentation, FMX.Objects, FMX.TabControl, iORM, iORM.Attributes,
   iORM.CommonTypes, iORM.DBBuilder.Interfaces, iORM.MVVM.Interfaces, System.Actions, FMX.ActnList, iORM.StdActions.Fmx, iORM.MVVM.ViewModelBridge,
-  iORM.MVVM.ViewContextProvider, iORM.DB.ConnectionDef, iORM.Abstraction.FMX, FMX.Layouts;
+  iORM.MVVM.ViewContextProvider, iORM.DB.ConnectionDef, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite, iORM.Abstraction.FMX, FMX.Layouts;
 
 type
 
@@ -20,7 +20,7 @@ type
     ButtonGoToPizzaList: TButton;
     ButtonGoToCustomerList: TButton;
     ioFMX1: TioFMX;
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     VCProvider: TioViewContextProvider;
     VMBridge: TioViewModelBridge;
     ActionList1: TActionList;

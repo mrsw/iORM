@@ -15,7 +15,7 @@ object UniServerModule: TUniServerModule
   ConnectionFailureRecovery.RetryMessage = 'Retrying...'
   Height = 480
   Width = 640
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_30_mvvm_unigui.db'

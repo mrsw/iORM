@@ -19,7 +19,8 @@ uses
   WiRL.Core.Application,
   WiRL.http.Server,
   WiRL.http.Server.Indy, iORM, iORM.Attributes, iORM.CommonTypes, iORM.SynchroStrategy.Interfaces, iORM.SynchroStrategy.Custom, iORM.SynchroStrategy.EtmBased,
-  iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef, iORM.Abstraction.VCL;
+  iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird, iORM.Abstraction.VCL;
 
 type
   TMainForm = class(TForm)
@@ -32,9 +33,9 @@ type
     PortNumberEdit: TEdit;
     Label1: TLabel;
     ioEtmSynchroStrategy_Server1: TioEtmSynchroStrategy_Server;
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     ioVCL1: TioVCL;
-    FirebirdConn: TioFirebirdConnectionDef;
+    FirebirdConn: TioFireDACFirebirdConnectionDef;
     procedure StartServerActionExecute(Sender: TObject);
     procedure StartServerActionUpdate(Sender: TObject);
     procedure StopServerActionExecute(Sender: TObject);

@@ -1,22 +1,23 @@
-unit iORM.DB.ConnectionDef.SQLite;
+unit iORM.DB.AccessLayer.FireDAC.ConnectionDef.MySql;
 
 interface
 
 uses
   System.Classes,
-
-  iORM.CommonTypes,
-  iORM.ConnectionInfo.Interfaces,
   iORM.DB.Interfaces,
+  iORM.CommonTypes,
+  iORM.DBBuilder.Interfaces,
   iORM.DB.ConnectionDef,
+  iORM.DB.AccessLayer.FireDAC.ConnectionDef,
   iORM.DB.ConnectionDef.Interfaces,
-  iORM.DBBuilder.Interfaces
+  iORM.ConnectionInfo.Interfaces
 
   ;
 
+
 type
-  // Class for SQLite connection
-  TioSQLiteConnectionDef = class(TioDBConnectionDef)
+  // Class for MySQL connection
+  TioFireDACMySQLConnectionDef = class(TioFireDACConnectionDef)
   protected
     function BuildConnectionInfo: IioConnectionInfo; override;
     function GetConnectionDef: IIoConnectionDef; override;
@@ -31,20 +32,22 @@ type
     // Properties
     property AsDefault;
     property AutoCreateDB;
+    property CharSet;
     property Collation;
     property Database;
     property DatabaseStdFolder;
-    property Encrypt;
-    property NewPassword;
     property Password;
     property Persistent;
     property Pooled;
-    property QuotedIdentifiers default False;
+    property Port;
+    property Server;
+    property UserName;
     property SynchroStrategy_Client;
     // Events
     property OnAfterCreateOrAlterDB;
     property OnBeforeCreateOrAlterDB;
   end;
+
 
 implementation
 
@@ -52,35 +55,36 @@ uses
   System.IOUtils,
   System.SysUtils,
 
-  iORM,
   iORM.ConnectionContainer,
-  iORM.PersistenceStrategy.DB,
-  iORM.DB.Types,
-  iORM.DB.ConnectionInfo,
-  iORM.DB.SqLite.SqlDataConverter,
+  iORM,
   iORM.DBBuilder.Factory,
-  iORM.DBBuilder.Strategy.SqLite,
-  iORM.DBBuilder.SqlGenerator.SqLite,
-  iORM.DBBuilder.DBAnalyzer.SqLite,
-  iORM.DB.SqLite.SqlGenerator
+  iORM.DB.ConnectionInfo,
+  iORM.DB.Types,
+  iORM.PersistenceStrategy.DB,
+  iORM.DB.MySql.SqlDataConverter,
+  iORM.DBBuilder.SqlGenerator.MySql,
+  iORM.DB.MySql.SqlGenerator
 
   ;
 
-{ TioSQLiteConnectionDef }
 
-function TioSQLiteConnectionDef.BuildConnectionInfo: IioConnectionInfo;
+{ TioFireDACMySQLConnectionDef }
+
+function TioFireDACMySQLConnectionDef.BuildConnectionInfo: IioConnectionInfo;
 var
   LConnectionInfo: TioDBConnectionInfo;
 begin
+  // NB: MySQL doesn't have a dedicated DBBuilder Strategy/DBAnalyzer implementation yet
+  //     (auto create/alter DB schema is not available for this connection type).
   LConnectionInfo := TioDBConnectionInfo.Create(
     ConnectionName,
     Persistent,
     TioPersistenceStrategyDB,
-    TioSqlDataConverterSqLite.Create(QuotedIdentifiers, False, False, CharSet, Collation),
-    TioDBBuilderStrategySqLite,
-    TioSqlGeneratorSqLite,
-    TioDBBuilderSqlGenSQLite,
-    TioDBBuilderDBAnalyzerSqLite
+    TioSqlDataConverterMySql.Create(QuotedIdentifiers, False, True, CharSet, Collation),
+    nil,
+    TioSqlGeneratorMySql,
+    TioDBBuilderSqlGenMySql,
+    nil
   );
 
   LConnectionInfo.CharSet := CharSet;
@@ -88,50 +92,39 @@ begin
   LConnectionInfo.UserName := UserName;
   LConnectionInfo.Password := Password;
   LConnectionInfo.KeyGenerationTime := kgtAfterInsert;
-  LConnectionInfo.NativeDateTime := False;
+  LConnectionInfo.NativeDateTime := True;
   LConnectionInfo.NativeBoolean := False;
   LConnectionInfo.QuotedIdentifiers := QuotedIdentifiers;
   LConnectionInfo.Params := ConnectionDef.Params;
-  LConnectionInfo.ForceAlterSchemaTables := True;
+  LConnectionInfo.ForceAlterSchemaTables := False;
+  LConnectionInfo.AccessLayerID := GetAccessLayerID;
 
   Result := LConnectionInfo;
 end;
 
-constructor TioSQLiteConnectionDef.Create(AOwner: TComponent);
+constructor TioFireDACMySQLConnectionDef.Create(AOwner: TComponent);
 begin
   inherited;
-
-  QuotedIdentifiers := False;
+  Port := 3306;
 end;
 
-function TioSQLiteConnectionDef.DBBuilder: IioDBBuilderEngine;
+function TioFireDACMySQLConnectionDef.DBBuilder: IioDBBuilderEngine;
 begin
   inherited
   // Only to elevate the method visibility
 end;
 
-function TioSQLiteConnectionDef.GetConnectionDef: IIoConnectionDef;
+function TioFireDACMySQLConnectionDef.GetConnectionDef: IIoConnectionDef;
 begin
   Result := TioConnectionManager.NewConnectionDef(ConnectionName, Pooled, AsDefault);
 end;
 
-procedure TioSQLiteConnectionDef.InitConnectionDef;
+procedure TioFireDACMySQLConnectionDef.InitConnectionDef;
 begin
   inherited;
 
-  ConnectionDef.Params.DriverID := 'SQLite';
-  ConnectionDef.Params.Database := GetFullPathDatabase;
-  ConnectionDef.Params.Values['FailIfMissing'] := 'False';
-
-  // Encript
-  if not Encrypt.IsEmpty then
-    ConnectionDef.Params.Values['Encrypt'] := Encrypt;
-  // NewPassword
-  if not NewPassword.IsEmpty then
-    ConnectionDef.Params.NewPassword := NewPassword;
-  // Password
-  if not Password.IsEmpty then
-    ConnectionDef.Params.Password := Password;
+  // Port
+  ConnectionDef.Params.Values['Port'] := Port.ToString;
 end;
 
 end.

@@ -91,15 +91,12 @@ type
 implementation
 
 uses
-  System.IOUtils, iORM.DB.Connection, iORM.DB.SqLite.SqlDataConverter, iORM.DB.SqLite.SqlGenerator, System.SysUtils,
+  System.IOUtils, iORM.DB.SqLite.SqlDataConverter, iORM.DB.SqLite.SqlGenerator, System.SysUtils,
   iORM.DB.QueryContainer, iORM.DB.TransactionCollection, iORM.DB.Firebird.SqlDataConverter, iORM.Exceptions, iORM.DB.Firebird.SqlGenerator,
 {$IFNDEF ioDelphiProfessional}
   iORM.DB.MSSqlServer.SqlGenerator, iORM.DB.MSSqlServer.SqlDataConverter,
 {$ENDIF}
-{$IFDEF MSWINDOWS}
-  iORM.DB.ConnectionMonitor,
-{$ENDIF}
-  iORM.DB.SQL.Destination, FireDAC.Stan.Intf, iORM.Http.Connection, iORM.DB.FireDAC.Script, iORM.DB.FireDAC.Query,
+  iORM.DB.SQL.Destination, iORM.Http.Connection, iORM.DB.AccessLayer,
   iORM.DB.ConnectionInfo.Interfaces, iORM.DB.Connection.Interfaces, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces,
   iORM.Where.SqlItems;
 
@@ -147,36 +144,8 @@ class function TioDbFactory.NewConnection(const AConnectionName: String): IioCon
 var
   LConnectionInfo: IioConnectionInfo;
   function NewConnectionDB: IioConnectionDB;
-  var
-    LInternalConnection: TioInternalSqlConnection;
-    // DBPath: String;
   begin
-    // Create the internal connection
-    LInternalConnection := TioInternalSqlConnection.Create(nil);
-    // Load and set the connection parameters (from the connection manager)
-    LInternalConnection.ConnectionDefName := AConnectionName;
-    // Disable Firedac MACRO
-    LInternalConnection.ResourceOptions.MacroCreate := False;
-    LInternalConnection.ResourceOptions.MacroExpand := False;
-    // LConnection.ResourceOptions.PreprocessCmdText := False;
-    // Set the monitor mode for the connection
-{$IFDEF MSWINDOWS}
-    case TioConnectionMonitor.mode of
-      mmDisabled:
-        LInternalConnection.Params.MonitorBy := mbNone;
-      mmRemote:
-        LInternalConnection.Params.MonitorBy := mbRemote;
-      mmFlatFile:
-        LInternalConnection.Params.MonitorBy := mbFlatFile;
-    end;
-{$ENDIF}
-    // Extract the file path and create the directory if not exists
-    // DBPath := ExtractFilePath(   Self.ConnectionManager.GetConnectionDefByName(AConnectionName).Params.Values['Database']   );
-    // if not TDirectory.Exists(DBPath) then TDirectory.CreateDirectory(DBPath);
-    // Open the connection
-    LInternalConnection.Open;
-    // Create the ioConnection and his QueryContainer and return it
-    Result := TioConnectionDB.Create(LInternalConnection, Self.QueryContainer, TioConnectionManager.GetDBConnectionInfo(AConnectionName));
+    Result := TioDBAccessLayerRegistry.GetAccessLayer((LConnectionInfo as IioDBConnectionInfo).AccessLayerID).NewConnection(AConnectionName);
   end;
   function NewConnectionHttp: IioConnectionHttp;
   begin
@@ -216,7 +185,8 @@ begin
   // ...else create a new query and insert it in the QueryContainer of the connection
   if not (LConnection as IioQueryContainer).TryGetQuery(AQueryIdentity, Result) then
   begin
-    Result := TioFDQuery.Create(LConnection as IioConnectionDB);
+    Result := TioDBAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID)
+      .NewQuery(LConnection as IioConnectionDB);
     (Result.Connection as IioQueryContainer).AddQuery(AQueryIdentity, Result);
   end;
 
@@ -232,7 +202,8 @@ begin
   if not LConnection.IsDBConnection then
     raise EioGenericException.Create(Self.ClassName, 'Script' + 'Operation not allowed by this type of connection');
   // Create the script component instance
-  Result := TioFireDACScript.Create(LConnection, AScript);
+  Result := TioDBAccessLayerRegistry.GetAccessLayer(TioConnectionManager.GetDBConnectionInfo(AConnectionDefName).AccessLayerID)
+    .NewScript(LConnection, AScript);
 end;
 
 class function TioDbFactory.SqlDataConverter(const AConnectionName: String): IioSqlDataConverter;

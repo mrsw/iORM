@@ -8654,7 +8654,7 @@ object StartForm: TStartForm
     Left = 20
     Top = 398
   end
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_30_LowCode_Interfaces_mvvm_Vcl.db'

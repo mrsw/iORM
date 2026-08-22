@@ -16,7 +16,7 @@ object WebModule2: TWebModule2
     Left = 232
     Top = 32
   end
-  object SQLiteConn: TioSQLiteConnectionDef
+  object SQLiteConn: TioFireDACSQLiteConnectionDef
     AsDefault = True
     AutoCreateDB.Enabled = True
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.db'
@@ -27,7 +27,7 @@ object WebModule2: TWebModule2
     Left = 72
     Top = 102
   end
-  object FirebirdConn: TioFirebirdConnectionDef
+  object FirebirdConn: TioFireDACFirebirdConnectionDef
     AsDefault = False
     Database = 'PizzAmore_25_LowCode_Classes_SimpleViews_Vcl.FDB'
     DatabaseStdFolder = sfDocuments

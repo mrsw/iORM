@@ -6,7 +6,7 @@ uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls, iORM, iORM.Attributes, iORM.CommonTypes, iORM.DBBuilder.Interfaces, iORM.DB.ConnectionDef,
   iORM.Abstraction.VCL, iORM.MVVM.Interfaces, iORM.MVVM.ViewContextProvider, iORM.StdActions.CloseQueryRepeater, System.Actions, Vcl.ActnList,
-  iORM.StdActions.Vcl, iORM.DB.ConnectionDef.SQLite, iORM.DB.ConnectionDef.Firebird, iORM.DB.ConnectionDef.HTTP, iORM.ConnectionDef;
+  iORM.StdActions.Vcl, iORM.DB.AccessLayer.FireDAC.ConnectionDef.SQLite, iORM.DB.AccessLayer.FireDAC.ConnectionDef.Firebird, iORM.DB.ConnectionDef.HTTP, iORM.ConnectionDef;
 
 type
   TMainForm = class(TForm)
@@ -18,7 +18,7 @@ type
     LabelTitleAmore: TLabel;
     Shape1: TShape;
     ioVCL1: TioVCL;
-    SQLiteConn: TioSQLiteConnectionDef;
+    SQLiteConn: TioFireDACSQLiteConnectionDef;
     ActionList1: TActionList;
     acQuit: TioBSCloseQuery;
     ButtonQuit: TButton;
@@ -30,7 +30,7 @@ type
     acShowIngredients: TioBSShowOrSelect;
     ButtonSynchroLogs: TButton;
     acShowSynchroLogs: TioBSShowOrSelect;
-    FirebirdConn: TioFirebirdConnectionDef;
+    FirebirdConn: TioFireDACFirebirdConnectionDef;
     procedure SQLiteConnAfterCreateOrAlterDB(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderStatus; const AScript,
       AWarnings: TStrings);
     procedure SQLiteConnBeforeCreateOrAlterDB(const Sender: TioCustomConnectionDef; const ADBStatus: TioDBBuilderStatus; const AScript, AWarnings: TStrings;
