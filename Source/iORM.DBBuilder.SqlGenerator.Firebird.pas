@@ -195,9 +195,9 @@ begin
 
   // Compose the create index query text
   if not LUnique.IsEmpty then
-    LSqlText := Format('CREATE %s %s INDEX %s ON %s (%s);', [LUnique, LIndexOrientation, LIndexName, ATable.Name, LFieldList])
+    LSqlText := Format('CREATE %s %s INDEX %s ON %s (%s);', [LUnique, LIndexOrientation, LIndexName, BuildTableNameSql(ATable), LFieldList])
   else
-    LSqlText := Format('CREATE %s INDEX %s ON %s (%s);', [LIndexOrientation, LIndexName, ATable.Name, LFieldList]);
+    LSqlText := Format('CREATE %s INDEX %s ON %s (%s);', [LIndexOrientation, LIndexName, BuildTableNameSql(ATable), LFieldList]);
 
 
   Result := LSqlText;
@@ -205,8 +205,8 @@ end;
 
 function TioDBBuilderSqlGenFirebird.BuildAddPrimaryKeySql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  Result := Format('ALTER TABLE %s ADD CONSTRAINT PK_%s PRIMARY KEY (%s);', [ATable.Name, ATable.Name,
-    ATable.PrimaryKeyField.FieldName]);
+  Result := Format('ALTER TABLE %s ADD CONSTRAINT PK_%s PRIMARY KEY (%s);', [BuildTableNameSql(ATable), BuildTableNameSql(ATable),
+    BuildFieldNameSql(ATable.PrimaryKeyField)]);
 end;
 
 function TioDBBuilderSqlGenFirebird.BuildAddSequenceSql(const ASequenceName: String; const ACreatingNewDatabase: boolean): string;
@@ -225,7 +225,7 @@ begin
   // Type
   if alFieldType in AField.Altered then
   begin
-    LTextBuilder.AddLine(Format('ALTER TABLE ALTER COLUMN %s TYPE %s;', [ATable.Name, AField.FieldName, TranslateFieldType(AField, False)]));
+    LTextBuilder.AddLine(Format('ALTER TABLE ALTER COLUMN %s TYPE %s;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField), TranslateFieldType(AField, False)]));
   end;
 
   // Default
@@ -234,9 +234,9 @@ begin
     LDefault := ExtractFieldDefaultValue(AField);
 
     if LDefault.IsEmpty then
-      LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT;', [ATable.Name, AField.FieldName]))
+      LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField)]))
     else
-      LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s SET DEFAULT %s;', [ATable.Name, AField.FieldName, LDefault]));
+      LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s SET DEFAULT %s;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField), LDefault]));
 
     LTextBuilder.DecIndent;
     LTextBuilder.AddLine(BuildEndAlterTableSql(ATable));
@@ -249,7 +249,7 @@ begin
     // If length or precision was increased we can directly update the field with new settings
     if (alFieldLengthIncreased in AField.Altered) or (alFieldPrecisionIncreased in AField.Altered) then
     begin
-      LTextBuilder.AddLine(Format('ALTER TABLE %s ALTER COLUMN %s TYPE %s;', [ATable.Name, AField.FieldName, TranslateFieldType(AField, False)]));
+      LTextBuilder.AddLine(Format('ALTER TABLE %s ALTER COLUMN %s TYPE %s;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField), TranslateFieldType(AField, False)]));
     end
     else if (alFieldLengthDecreased in AField.Altered) or (alFieldPrecisionDecreased in AField.Altered) then
     begin
@@ -262,7 +262,7 @@ begin
   // Note: SET NOT NUL & DROP BOT NULL available only from firebird 3
   if alFieldNotNull in AField.Altered then
   begin
-    LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s %s NOT NULL;', [ATable.Name,  AField.FieldName, IfThen(AField.FieldNotNull, 'SET', 'DROP')]));
+    LTextBuilder.Add(Format('ALTER TABLE %s ALTER COLUMN %s %s NOT NULL;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField), IfThen(AField.FieldNotNull, 'SET', 'DROP')]));
   end;
 
   Result := LTextBuilder.Text;
@@ -277,12 +277,12 @@ end;
 
 function TioDBBuilderSqlGenFirebird.BuildBeginAlterTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  Result := Format('ALTER TABLE %s', [ATable.Name]);
+  Result := Format('ALTER TABLE %s', [BuildTableNameSql(ATable)]);
 end;
 
 function TioDBBuilderSqlGenFirebird.BuildBeginCreateTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  Result := Format('CREATE TABLE %s (', [ATable.Name]);
+  Result := Format('CREATE TABLE %s (', [BuildTableNameSql(ATable)]);
 end;
 
 function TioDBBuilderSqlGenFirebird.BuildFieldExistsSql(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): string;
@@ -458,25 +458,25 @@ begin
   LDefault := ExtractFieldDefaultValue(AField);
 
   LTextBuilder.Add(Format(
-    'ALTER TABLE %s ADD %s %s %s;', [ATable.Name, LTempFieldName, TranslateFieldType(AField, False), LDefault]).Trim);
+    'ALTER TABLE %s ADD %s %s %s;', [BuildTableNameSql(ATable), LTempFieldName, TranslateFieldType(AField, False), LDefault]).Trim);
 
   // 2 - Copy data from old field to temporary field
   LTextBuilder.Add(Format(
-    'UPDATE %s SET %s = ''%s'';', [ATable.Name, LTempFieldName, AField.FieldName]).Trim);
+    'UPDATE %s SET %s = ''%s'';', [BuildTableNameSql(ATable), LTempFieldName, AField.FieldName]).Trim);
 
   // 3 - Remove old field (we consider the actual field name is also the old name)
   LTextBuilder.Add(Format(
-    'ALTER TABLE %s DROP %s;', [ATable.Name, AField.FieldName]).Trim);
+    'ALTER TABLE %s DROP %s;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField)]).Trim);
 
   // 4 - Rename the temporary field to actual field name
   LTextBuilder.Add(Format(
-    'ALTER TABLE %s ALTER COLUMN %s TO %s;', [ATable.Name, LTempFieldName, AField.FieldName]).Trim);
+    'ALTER TABLE %s ALTER COLUMN %s TO %s;', [BuildTableNameSql(ATable), LTempFieldName, BuildFieldNameSql(AField)]).Trim);
 
   // 5 - Set the not null flag if needed
   if AField.FieldNotNull then
   begin
     LTextBuilder.Add(Format(
-      'ALTER TABLE %s ALTER COLUMN %s SET NOT NULL;', [ATable.Name, AField.FieldName]).Trim);
+      'ALTER TABLE %s ALTER COLUMN %s SET NOT NULL;', [BuildTableNameSql(ATable), BuildFieldNameSql(AField)]).Trim);
   end;
 
   Result := LTextBuilder.Text;
@@ -587,11 +587,11 @@ begin
 
   // If primary key...
   if AField.PrimaryKey then
-    Exit(Format('%s INTEGER %s NOT NULL', [AField.FieldName, LDefault]));
+    Exit(Format('%s INTEGER %s NOT NULL', [BuildFieldNameSql(AField), LDefault]));
 
   // ...then continue
   LNotNull := IfThen(AField.FieldNotNull, 'NOT NULL', '');
-  Result := Format('%s %s %s %s', [AField.FieldName, TranslateFieldType(AField, False), LDefault, LNotNull]).Trim;
+  Result := Format('%s %s %s %s', [BuildFieldNameSql(AField), TranslateFieldType(AField, False), LDefault, LNotNull]).Trim;
 end;
 
 function TioDBBuilderSqlGenFirebird.TranslateFieldType(const AField: IioDBBuilderSchemaField; const ReturnTypeNameOnly: boolean): String;

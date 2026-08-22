@@ -194,7 +194,7 @@ end;
 
 function TioDBBuilderSqlGenBase.BuildFieldNameSql(const AField: IioDBBuilderSchemaField): string;
 begin
-
+  Result := AField.FieldName;
 end;
 
 function TioDBBuilderSqlGenBase.BuildForeignKeyNameSql(const ATable: IioDBBuilderSchemaTable; const AForeignKey: IioDBBuilderSchemaFK;
@@ -356,7 +356,7 @@ end;
 
 function TioDBBuilderSqlGenBase.BuildTableNameSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-
+  Result := ATable.Name;
 end;
 
 function TioDBBuilderSqlGenBase.BuildWarningSql(const AText: string): string;

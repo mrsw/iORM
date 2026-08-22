@@ -50,6 +50,7 @@ type
     function InternalCreateField(const AField: IioDBBuilderSchemaField): String;
     function TranslateFieldType(const AField: IioDBBuilderSchemaField; const ReturnTypeNameOnly: boolean = true): String; override;
   protected
+    function BuildFieldNameSql(const AField: IioDBBuilderSchemaField): string; override;
     function TValueToSql(const AValue: TValue): string; override;
   public
     // Tables related methods
@@ -93,6 +94,11 @@ uses
 
 { TioDBBuilderSqlGenSQLite }
 
+function TioDBBuilderSqlGenSQLite.BuildFieldNameSql(const AField: IioDBBuilderSchemaField): string;
+begin
+  Result := Format('"%s"', [AField.FieldName]);
+end;
+
 function TioDBBuilderSqlGenSQLite.BuildCreateFieldSql(const AField: IioDBBuilderSchemaField): string;
 begin
 //  Result := Format('%s%s', [ACommaBefore, InternalCreateField(AField)]);
@@ -107,7 +113,7 @@ begin
   LUnique := BuildIndexUnique(AIndex);
   LFieldList := BuildIndexFieldList(ATable, AIndex, LIndexName, True);
   // Compose the create index query text
-  LSqlText := Format('CREATE %s INDEX IF NOT EXISTS %s ON %s (%s);', [LUnique, LIndexName, ATable.Name, LFieldList]);
+  LSqlText := Format('CREATE %s INDEX IF NOT EXISTS %s ON %s (%s);', [LUnique, LIndexName, BuildTableNameSql(ATable), LFieldList]);
 
   Result := LSqlText;
 end;
@@ -168,13 +174,13 @@ begin
   // If primary key...
   // Carlo Marona (2025-10-16): No need to add AUTOINCREMENT keyword because when PRIMARY KEY is used SqLite internally uses an autoincrement column
   if AField.PrimaryKey then
-    Result := Format('"%s" INTEGER PRIMARY KEY NOT NULL', [AField.FieldName])
+    Result := Format('%s INTEGER PRIMARY KEY NOT NULL', [BuildFieldNameSql(AField)])
   else
   begin
     // Extract the default value if extsts
     LDefault := ExtractFieldDefaultValue(AField);
     LNotNull := IfThen(AField.FieldNotNull, 'NOT NULL', 'NULL');
-    Result := Format('"%s" %s %s %s', [AField.FieldName, TranslateFieldType(AField), LNotNull, LDefault]).Trim;
+    Result := Format('%s %s %s %s', [BuildFieldNameSql(AField), TranslateFieldType(AField), LNotNull, LDefault]).Trim;
   end;
 end;
 
@@ -258,7 +264,7 @@ end;
 
 function TioDBBuilderSqlGenSQLite.BuildBeginCreateTableSql(const ATable: IioDBBuilderSchemaTable): string;
 begin
-  Result := Format('CREATE TABLE %s (', [ATable.Name]);
+  Result := Format('CREATE TABLE %s (', [BuildTableNameSql(ATable)]);
 end;
 
 end.
