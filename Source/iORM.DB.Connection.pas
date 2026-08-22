@@ -87,6 +87,8 @@ type
     function GetDBConnectionInfo: IioDBConnectionInfo;
     function InTransaction: Boolean; override;
     procedure CleanQueryConnectionsRef;
+    function DatabaseExists: Boolean; virtual;
+    procedure CreateDatabase; virtual;
 
     property GetConnectionInfo: IioDBConnectionInfo read GetDBConnectionInfo implements IioDBConnectionInfo;
     property QueryContainer: IioQueryContainer read GetQueryContainer implements IioQueryContainer;
@@ -125,6 +127,16 @@ uses
 procedure TioConnectionDB.CleanQueryConnectionsRef;
 begin
   FQueryContainer.CleanQueryConnectionsRef;
+end;
+
+procedure TioConnectionDB.CreateDatabase;
+begin
+  raise EioGenericException.Create(ClassName, 'CreateDatabase', 'Not supported for this connection.');
+end;
+
+function TioConnectionDB.DatabaseExists: Boolean;
+begin
+  raise EioGenericException.Create(ClassName, 'DatabaseExists', 'Not supported for this connection.');
 end;
 
 constructor TioConnectionDB.Create(const AConnection: TioInternalSqlConnection;

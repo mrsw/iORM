@@ -51,6 +51,7 @@ type
   TioFireDACAccessLayer = class(TInterfacedObject, IioDBAccessLayer)
   public
     function NewConnection(const AConnectionName: string): IioConnectionDB;
+    function NewProbeConnection(const AConnectionName: string): IioConnectionDB;
     function NewQuery(const AConnection: IioConnectionDB): IioQuery;
     function NewScript(const AConnection: IioConnection; const AScript: TStrings): IioScript;
   end;
@@ -58,6 +59,7 @@ type
 implementation
 
 uses
+  System.SysUtils,
   iORM.CommonTypes,
   iORM.DB.Interfaces,
   iORM.ConnectionContainer,
@@ -65,6 +67,9 @@ uses
   iORM.DB.QueryContainer,
   iORM.DB.FireDAC.Query,
   iORM.DB.FireDAC.Script,
+  iORM.DB.AccessLayer.FireDAC.Connection.Firebird,
+  iORM.DB.AccessLayer.FireDAC.Connection.SQLite,
+  iORM.Exceptions,
   iORM.AccessLayer
 {$IFDEF MSWINDOWS}
   , FireDAC.Stan.Intf,
@@ -101,6 +106,28 @@ begin
   LInternalConnection.Open;
   // Create the ioConnection and his QueryContainer and return it
   Result := TioConnectionDB.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName));
+end;
+
+function TioFireDACAccessLayer.NewProbeConnection(const AConnectionName: string): IioConnectionDB;
+var
+  LInternalConnection: TioInternalSqlConnection;
+  LDriverID: string;
+begin
+  // Create the internal connection (NOT opened here - DatabaseExists/CreateDatabase
+  // perform the guarded open themselves)
+  LInternalConnection := TioInternalSqlConnection.Create(nil);
+  LInternalConnection.ConnectionDefName := AConnectionName;
+  LInternalConnection.ResourceOptions.MacroCreate := False;
+  LInternalConnection.ResourceOptions.MacroExpand := False;
+
+  LDriverID := TioConnectionManager.GetConnectionDefByName(AConnectionName).Params.DriverID;
+
+  if SameText(LDriverID, 'FB') then
+    Result := TioFireDACFirebirdConnection.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName))
+  else if SameText(LDriverID, 'SQLite') then
+    Result := TioFireDACSQLiteConnection.Create(LInternalConnection, TioQueryContainer.Create, TioConnectionManager.GetDBConnectionInfo(AConnectionName))
+  else
+    raise EioGenericException.Create(ClassName, 'NewProbeConnection', Format('DatabaseExists/CreateDatabase not supported for driver "%s".', [LDriverID]));
 end;
 
 function TioFireDACAccessLayer.NewQuery(const AConnection: IioConnectionDB): IioQuery;

@@ -51,6 +51,7 @@ type
   IioDBAccessLayer = interface(IioAccessLayer)
     ['{D42896D9-953B-4DDC-AF12-8EF86FAF5D1C}']
     function NewConnection(const AConnectionName: string): IioConnectionDB;
+    function NewProbeConnection(const AConnectionName: string): IioConnectionDB;
     function NewQuery(const AConnection: IioConnectionDB): IioQuery;
     function NewScript(const AConnection: IioConnection; const AScript: TStrings): IioScript;
   end;

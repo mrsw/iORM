@@ -57,7 +57,7 @@ type
     procedure AddOrAlterForeignKeys(const AScript: IioDBBuilderSqlScript); virtual;
     procedure AddOrAlterIndexes(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); virtual;
     procedure AlterTable(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); virtual;
-    procedure CreateDatabase; virtual; abstract;
+    procedure CreateDatabase; virtual;
     procedure CreateForeignKeys(const AScript: IioDBBuilderSqlScript); overload; virtual;
     procedure CreateIndexes(const AScript: IioDBBuilderSqlScript); overload; virtual;
     procedure CreateOrAlterTables(const AScript: IioDBBuilderSqlScript); virtual;
@@ -65,7 +65,7 @@ type
     procedure CreateTableForeignKeys(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); overload; virtual;
     procedure CreateTableIndexes(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); overload; virtual;
     procedure CreateTables(const AScript: IioDBBuilderSqlScript); virtual;
-    function DatabaseExists: Boolean; virtual; abstract;
+    function DatabaseExists: Boolean; virtual;
     procedure DropForeignKeys(const AScript: IioDBBuilderSqlScript); virtual;
     procedure DropIndexes(const AScript: IioDBBuilderSqlScript); virtual;
     procedure DropTableIndexes(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); virtual;
@@ -98,7 +98,9 @@ uses
 
   iORM.Exceptions,
   iORM.ConnectionContainer,
-  iORM.DBBuilder.QueryEngine
+  iORM.DBBuilder.QueryEngine,
+  iORM.DB.Factory,
+  iORM.DB.Connection.Interfaces
 
   ;
 
@@ -187,6 +189,16 @@ begin
   FSchema := ASchema;
   FSqlGenerator := ASqlGenerator;
   FConnectionDefName := AConnectionDefName;
+end;
+
+procedure TioDBBuilderStrategyBase.CreateDatabase;
+begin
+  TioDbFactory.ProbeConnection(ConnectionDefName).CreateDatabase;
+end;
+
+function TioDBBuilderStrategyBase.DatabaseExists: Boolean;
+begin
+  Result := TioDbFactory.ProbeConnection(ConnectionDefName).DatabaseExists;
 end;
 
 procedure TioDBBuilderStrategyBase.CreateForeignKeys(const AScript: IioDBBuilderSqlScript);

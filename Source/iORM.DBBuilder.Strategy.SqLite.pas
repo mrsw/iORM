@@ -21,11 +21,8 @@ type
     procedure AlterTable(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); override;
     procedure CreateTable(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable); override;
 
-    procedure CreateDatabase; override;
-
     procedure GenerateDatabaseObjects(const AScript: IioDBBuilderSqlScript; const Create: boolean); override;
 
-    function DatabaseExists: Boolean; override;
     function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; override;
     function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; override;
     function IndexExists(const AIndexName: string): boolean; override;
@@ -57,7 +54,6 @@ uses
 
   iORM.DB.Interfaces,
   iORM.DB.Query.Interfaces,
-  iORM.ConnectionContainer,
   iORM.DBBuilder.QueryEngine
 
   ;
@@ -145,11 +141,6 @@ begin
   end;
 end;
 
-procedure TioDBBuilderStrategySqLite.CreateDatabase;
-begin
-  TioDBBuilderQueryEngine.OpenQuery(ConnectionDefName, 'SELECT 1=1');
-end;
-
 procedure TioDBBuilderStrategySqLite.CreateTable(const AScript: IioDBBuilderSqlScript; const ATable: IioDBBuilderSchemaTable);
 begin
   AScript.Schema.Add(SqlGenerator.BuildBeginCreateTableSql(ATable));
@@ -161,11 +152,6 @@ begin
 
   AScript.Schema.DecIndentationLevel;
   AScript.Schema.Add(SqlGenerator.BuildEndCreateTableSql(ATable));
-end;
-
-function TioDBBuilderStrategySqLite.DatabaseExists: Boolean;
-begin
-  Result := FileExists(TioConnectionManager.GetDatabaseFileName(ConnectionDefName));
 end;
 
 procedure TioDBBuilderStrategySqLite.DropAllIndexes(const AScript: IioDBBuilderSqlScript);

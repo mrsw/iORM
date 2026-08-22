@@ -49,6 +49,7 @@ uses
   iORM.DB.QueryEngine,
   iORM.Connection.Interfaces,
   iORM.ConnectionInfo.Interfaces,
+  iORM.DB.Connection.Interfaces,
   iORM.DB.Query.Interfaces,
   iORM.DB.QueryContainer.Interfaces,
   iORM.DB.SQL.Destination.Interfaces,
@@ -76,6 +77,7 @@ type
     class function SqlDataConverter(const AConnectionName: String): IioSqlDataConverter;
     class function Connection(AConnectionName: String = IO_CONNECTIONDEF_DEFAULTNAME): IioConnection;
     class function NewConnection(const AConnectionName: String): IioConnection;
+    class function ProbeConnection(const AConnectionName: String): IioConnectionDB;
     class function TransactionCollection: IioTransactionCollection;
     class function Query(const AConnectionDefName: String; const AQueryIdentity: String = ''): IioQuery;
     class function Script(const AConnectionDefName: String; const AScript: TStrings): IioScript;
@@ -97,7 +99,7 @@ uses
   iORM.DB.MSSqlServer.SqlGenerator, iORM.DB.MSSqlServer.SqlDataConverter,
 {$ENDIF}
   iORM.DB.SQL.Destination, iORM.Http.Connection, iORM.AccessLayer, iORM.DB.AccessLayer.Interfaces,
-  iORM.DB.ConnectionInfo.Interfaces, iORM.DB.Connection.Interfaces, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces,
+  iORM.DB.ConnectionInfo.Interfaces, iORM.Http.Connection.Interfaces, iORM.Http.ConnectionInfo.Interfaces,
   iORM.Where.SqlItems;
 
 { TioDbBuilder }
@@ -160,6 +162,14 @@ begin
     Result := NewConnectionHttp
   else
     Result := NewConnectionDB;
+end;
+
+class function TioDbFactory.ProbeConnection(const AConnectionName: String): IioConnectionDB;
+var
+  LConnectionInfo: IioConnectionInfo;
+begin
+  LConnectionInfo := TioConnectionManager.GetConnectionInfo(AConnectionName);
+  Result := (TioAccessLayerRegistry.GetAccessLayer(LConnectionInfo.AccessLayerID) as IioDBAccessLayer).NewProbeConnection(AConnectionName);
 end;
 
 class function TioDbFactory.QueryContainer: IioQueryContainer;

@@ -22,6 +22,8 @@ type
     procedure CleanQueryConnectionsRef;
     function LastTransactionTimestamp: TDateTime;
     procedure LastTransactionTimestampReset;
+    function DatabaseExists: Boolean;
+    procedure CreateDatabase;
   end;
 
 
