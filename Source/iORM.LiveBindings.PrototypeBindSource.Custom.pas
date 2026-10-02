@@ -194,6 +194,7 @@ type
     procedure SetOnInsertConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
     procedure SetOnUpdateConflictException(const APersistenceConflictEventHandler: TioBSOnPersistenceConflictExceptionEvent);
   protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     procedure SetActive(const Value: Boolean); override;
     procedure Loaded; override;
     function CheckActiveAdapter: Boolean;
@@ -866,6 +867,23 @@ begin
   inherited;
 end;
 
+procedure TioPrototypeBindSourceCustom.Notification(AComponent: TComponent; Operation: TOperation);
+begin
+  inherited;
+
+  // A bind source referenced by this one is being destroyed: forget it, otherwise it would be used
+  //  (e.g. in the destructor) after being freed.
+  if (Operation = opRemove) and Assigned(FMasterBindSource) and (AComponent = (FMasterBindSource as TComponent)) then
+    MasterBindSource := nil;
+
+  // NB: Do not use the ETMfor property setter here, it is not allowed while the bind source is active
+  if (Operation = opRemove) and Assigned(FETMfor) and (AComponent = (FETMfor as TComponent)) then
+    _InternalSetETMforPrivateField(nil);
+
+  if (Operation = opRemove) and Assigned(FSelectorFor) and (AComponent = (FSelectorFor as TComponent)) then
+    SelectorFor := nil;
+end;
+
 procedure TioPrototypeBindSourceCustom.Notify(const Sender: TObject; const [Ref] ANotification: TioBSNotification);
 begin
   TioCommonBSBehavior.Notify(Sender, Self, ANotification);
@@ -1058,7 +1076,15 @@ end;
 
 procedure TioPrototypeBindSourceCustom.SetMasterBindSource(const Value: IioBindSource);
 begin
+  // Remove free notification for the master bind source
+  if Assigned(FMasterBindSource) then
+    RemoveFreeNotification(FMasterBindSource as TComponent);
+
   FMasterBindSource := Value;
+
+  // Register for free notification of the master bind source
+  if Assigned(FMasterBindSource) then
+    FreeNotification(FMasterBindSource as TComponent);
 end;
 
 procedure TioPrototypeBindSourceCustom.SetMasterPropertyName(const Value: String);
@@ -1287,7 +1313,15 @@ end;
 
 procedure TioPrototypeBindSourceCustom.SetSelectorFor(const ATargetBindSource: IioBindSource);
 begin
+  // Remove free notification for the SelectorFor
+  if Assigned(FSelectorFor) then
+    RemoveFreeNotification(FSelectorFor as TComponent);
+
   FSelectorFor := ATargetBindSource;
+
+  // Register for free notification of the SelectorFor
+  if Assigned(FSelectorFor) then
+    FreeNotification(FSelectorFor as TComponent);
 end;
 
 procedure TioPrototypeBindSourceCustom.SetTypeAlias(const Value: String);
@@ -1377,7 +1411,15 @@ end;
 
 procedure TioPrototypeBindSourceCustom._InternalSetETMforPrivateField(const AETMFor: IioBindSource);
 begin
+  // Remove free notification for the ETMFor
+  if Assigned(FETMfor) then
+    RemoveFreeNotification(FETMfor as TComponent);
+
   FETMfor := AETMfor as IioMasterBindSource;
+
+  // Register for free notification of the ETMFor
+  if Assigned(FETMfor) then
+    FreeNotification(FETMfor as TComponent);
 end;
 
 function TioPrototypeBindSourceCustom._Release: Integer;
