@@ -957,7 +957,7 @@ begin
 
   // NB: Do not use the ETMfor property setter here, it is not allowed while the bind source is active
   if Assigned(FETMfor) and (AComponent = (FETMFor as TComponent)) then
-    _InternalSetETMforPrivateField(nil);
+    TioCommonBSBehavior.ETMforDestroyed(Self);
 
   if Assigned(FSelectorFor) and (AComponent = (FSelectorFor as TComponent)) then
     SelectorFor := nil;

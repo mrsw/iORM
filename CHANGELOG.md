@@ -14,6 +14,23 @@ build-metadata suffix on `IORM_VERSION` (`Source/iORM.pas`), e.g.
 Only fork-local changes are listed here; upstream's own history stays in
 `git log` (author `Maurizio Del Magno`) and is not duplicated.
 
+## +mrsw.32 (2026-10-02)
+
+- Defensive fixes for two more dangling references, without an observed
+  failure (not exercised in a running application):
+  - `TioWhere.FETMfor`: when the ETM bind source of a presenter, dataset or
+    prototype bind source is destroyed, the new
+    `TioCommonBSBehavior.ETMforDestroyed` also clears it in the where of the
+    bind source and in the where of its adapter (until now only the private
+    field was reset). Used by the `Notification` of `TioModelPresenterCustom`,
+    `TioDataSetCustom` and `TioPrototypeBindSourceCustom`.
+  - `TioDataSetCustom.Destroy` frees the internal adapter and now forgets the
+    interface without releasing it (`TioBSABaseDataSet._ForgetFreedBindSourceAdapter`),
+    like `TioModelPresenterCustom.Destroy`.
+  The review of the remaining references is recorded in
+  `Docs/Dangling-References-When-A-Source-Is-Destroyed-First.md`.
+  (branch `fix_Dangling_ETMfor_In_Where_And_DataSet_Adapter`)
+
 ## +mrsw.31 (2026-10-02)
 
 - Apply the free notification pattern of `+mrsw.30` to the other bind source

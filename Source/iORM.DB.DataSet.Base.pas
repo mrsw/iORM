@@ -161,6 +161,7 @@ type
     function _IsValidRecNo: Boolean;
   protected
     function CheckAdapter: Boolean;
+    procedure _ForgetFreedBindSourceAdapter;
     procedure SetActiveBindSourceAdapter(const AActiveBindSourceAdpter: IioActiveBindSourceAdapter); virtual;
     // dataset virtual methods
     procedure InternalPreOpen; override;
@@ -861,6 +862,13 @@ begin
   // sembra non dare problemi.
   if GetActiveBindSourceAdapter.ioAutoPost and (FBindSourceAdapter.State in seEditModes) then
     GetActiveBindSourceAdapter.Post;
+end;
+
+procedure TioBSABaseDataSet._ForgetFreedBindSourceAdapter;
+begin
+  // The adapter was freed by the caller: clear the field without releasing the interface, otherwise this assignment or the
+  //  compiler generated cleanup of the instance would call _Release on a freed object.
+  Pointer(FBindSourceAdapter) := nil;
 end;
 
 procedure TioBSABaseDataSet.SetActiveBindSourceAdapter(const AActiveBindSourceAdpter: IioActiveBindSourceAdapter);
