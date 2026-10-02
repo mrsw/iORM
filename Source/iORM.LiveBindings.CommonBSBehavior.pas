@@ -52,6 +52,8 @@ type
   public
     // Common code for ABSA to manage notifications
     class procedure Notify(const ASender: TObject; const ATargetBS: IioBindSource; const [Ref] ANotification: TioBSNotification);
+    // Called by a bind source when its ETMfor bind source is destroyed (see TComponent.Notification)
+    class procedure ETMforDestroyed(const ABindSource: IioBindSource);
     // Common code for selection
     class procedure Select<T>(const ASender: TObject; const ATargetBS: IioBindSource; ASelected: T;
       ASelectionType: TioSelectionType = TioSelectionType.stAppend);
@@ -296,6 +298,22 @@ begin
     for I := 0 to AOwner.ComponentCount - 1 do
       if Supports(AOwner.Components[I], IioBindSource, LBindSource) then
         LBindSource.SetAsDefault(False);
+end;
+
+class procedure TioCommonBSBehavior.ETMforDestroyed(const ABindSource: IioBindSource);
+var
+  LMasterBindSource: IioMasterBindSource;
+begin
+  // The ETMfor bind source is being destroyed: forget it everywhere it was set (the private field, the private where and
+  //  the where of the adapter), the same places that SetETMfor sets.
+  // NB: Do not use SetETMfor here, it is not allowed while the bind source is active.
+  if not Supports(ABindSource, IioMasterBindSource, LMasterBindSource) then
+    Exit;
+  if Assigned(LMasterBindSource.Where) then
+    LMasterBindSource.Where.SetETMfor(nil);
+  if LMasterBindSource.CheckAdapter and Assigned(LMasterBindSource.GetActiveBindSourceAdapter) then
+    LMasterBindSource.GetActiveBindSourceAdapter.ioWhere.SetETMfor(nil);
+  LMasterBindSource._InternalSetETMforPrivateField(nil);
 end;
 
 class procedure TioCommonBSBehavior.SetETMfor(const ABindSource: IioBindSource; const AETMfor: IioMasterBindSource; const AComponentState: TComponentState);

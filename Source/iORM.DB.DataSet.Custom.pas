@@ -448,7 +448,10 @@ begin
   FPaging.Free;
   // Destroy the internal adapter
   if GetActiveBindSourceAdapter <> nil then
+  begin
     GetActiveBindSourceAdapter.Free;
+    _ForgetFreedBindSourceAdapter;
+  end;
   inherited;
 end;
 
@@ -719,7 +722,7 @@ begin
 
   // NB: Do not use the ETMfor property setter here, it is not allowed while the bind source is active
   if (Operation = opRemove) and Assigned(FETMfor) and (AComponent = (FETMfor as TComponent)) then
-    _InternalSetETMforPrivateField(nil);
+    TioCommonBSBehavior.ETMforDestroyed(Self);
 
   if (Operation = opRemove) and Assigned(FSelectorFor) and (AComponent = (FSelectorFor as TComponent)) then
     SelectorFor := nil;

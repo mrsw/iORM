@@ -192,6 +192,27 @@ object; casting to `Pointer` avoids it. It is safe because these adapters do
 not reference count.
 
 
+### 5.4 Defensive changes without an observed failure
+
+These were made after reviewing the remaining references (section 7, B), on
+request, even though no failure was observed and the DataSet family could not
+be exercised in an application. They only apply the same ideas as above.
+
+- `TioWhere.FETMfor` (an interface to the ETM bind source, held by the where
+  object, which is not a component and cannot register for free
+  notifications). The `Notification` of the presenter, dataset and prototype
+  bind source now calls the new `TioCommonBSBehavior.ETMforDestroyed`, which
+  clears the ETM in the same places that `SetETMfor` sets it: the private
+  field, the `Where` of the bind source and the `ioWhere` of its adapter.
+  Side effect to be aware of: `Where` of a model presenter creates the where
+  if it does not exist yet, so the notification may create one.
+- `TioDataSetCustom.Destroy` frees the internal adapter through the interface
+  and left the field assigned (same pattern as 5.3). The new protected method
+  `TioBSABaseDataSet._ForgetFreedBindSourceAdapter` clears it without
+  releasing it. `SetActiveBindSourceAdapter(nil)` cannot be used: it raises an
+  exception.
+
+
 ## 6. Verification
 
 - The scenario of section 3 was repeated in the reporting application after
@@ -212,24 +233,30 @@ The model presenter family (`TioModelPresenterCustom` /
 `TioModelPresenterMaster`), the natural adapters and (by analogy) the DataSet
 and PrototypeBindSource families are covered. A survey of the interface
 fields that point to components not owned by the holder found the following
-references, NOT changed and NOT proven to be a problem in practice:
+references; none was proven to be a problem in practice:
 
 A) (done, see 5.1b) The same four fields in `iORM.DB.DataSet.Custom` /
    `.Master` and `iORM.LiveBindings.PrototypeBindSource.Custom` / `.Master`.
    Not exercised in a running application.
 
-B) References whose lifetime relation needs an analysis first, because the
-   holder normally lives inside the same tree as the target and the real
-   risk depends on the destruction order:
-   - `FBindSourceAdapter` in `iORM.MVVM.ModelBindSource`,
-     `iORM.DB.DataSet.Base` and `iORM.LiveBindings.PrototypeBindSource.Custom`;
-   - `FBindSource` in the four active bind source adapters (object/list,
-     with and without interfaces);
-   - `FTargetBindSource` in `iORM.MVVM.VMAction`, `iORM.StdActions.Fmx` and
-     `iORM.StdActions.Vcl`;
-   - `TioWhere.FETMfor`, and `FMasterAdapter` / `FMasterAdaptersContainer`
-     in the detail adapters container (the collections of registered
-     detail/natural adapters are a dictionary and a `TList` of interfaces).
+B) Reviewed references (verdicts):
+   - `FTargetBindSource` in `iORM.MVVM.VMAction` and `iORM.StdActions.Fmx` /
+     `.Vcl`: already handled by the original code (`Notification` with
+     `opRemove`). No change.
+   - `FBindSourceAdapter` in `TioModelBindSource`: the destructor already
+     prevents the destruction of the adapter (`PreventBindSourceAdapterDestruction`).
+     The interface field would be dangling only if the presenter were
+     destroyed before the view, which the destructor itself does not allow
+     (it unregisters from the presenter). No change.
+   - `TioWhere.FETMfor` and the adapter freed in `TioDataSetCustom.Destroy`:
+     changed defensively, see 5.4.
+   - `FBindSourceAdapter` in `iORM.DB.DataSet.Base` (other than the above) and
+     `iORM.LiveBindings.PrototypeBindSource.Custom`: not changed.
+   - `FBindSource` in the four active bind source adapters, and
+     `FMasterAdapter` / `FMasterAdaptersContainer` in the detail adapters
+     container: only superficially reviewed, no path that invalidates them was
+     found; not changed. They depend on the destruction order between master
+     and detail adapters.
 
 Other open questions:
 
@@ -250,6 +277,8 @@ Other open questions:
 - `Source/iORM.DB.DataSet.Custom.pas`, `Source/iORM.DB.DataSet.Master.pas`
 - `Source/iORM.LiveBindings.PrototypeBindSource.Custom.pas`,
   `Source/iORM.LiveBindings.PrototypeBindSource.Master.pas`
+- `Source/iORM.DB.DataSet.Base.pas`
+- `Source/iORM.LiveBindings.CommonBSBehavior.pas`
 - `Source/iORM.Exceptions.pas`
 - `Source/iORM.LiveBindings.NaturalActiveInterfaceObjectBindSourceAdapter.pas`
 - `Source/iORM.LiveBindings.NaturalActiveObjectBindSourceAdapter.pas`
