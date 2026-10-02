@@ -14,6 +14,19 @@ build-metadata suffix on `IORM_VERSION` (`Source/iORM.pas`), e.g.
 Only fork-local changes are listed here; upstream's own history stays in
 `git log` (author `Maurizio Del Magno`) and is not duplicated.
 
+## +mrsw.31 (2026-10-02)
+
+- Apply the free notification pattern of `+mrsw.30` to the other bind source
+  families: `TioDataSetCustom` / `TioDataSetMaster` and
+  `TioPrototypeBindSourceCustom` / `TioPrototypeBindSourceMaster` now register
+  for the free notification of `MasterBindSource`, `ETMfor`, `SelectorFor` and
+  `WhereBuilderFor` and reset the property when the referenced bind source is
+  destroyed, instead of keeping a dangling reference.
+- `TioModelPresenterCustom.Notification` no longer goes through the `ETMfor`
+  property setter when the ETM bind source is destroyed (the setter raises an
+  exception if the bind source is active): it resets the private field.
+  (branch `fix_Free_Notification_DataSet_And_Prototype_BindSources`)
+
 ## +mrsw.30 (2026-10-02)
 
 - Fix random access violation when an edit view is closed after the list

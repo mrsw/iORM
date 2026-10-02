@@ -130,6 +130,22 @@ reference when the component is destroyed.
   and register the new one.
 - New exception class `EioMasterBindSourceRecursionException`: a presenter
   cannot be its own `MasterBindSource`.
+- The `FETMfor` branch of `Notification` resets the private field with
+  `_InternalSetETMforPrivateField(nil)`. It must not use the `ETMfor`
+  property setter: `TioCommonBSBehavior.SetETMfor` raises an exception when
+  the bind source is active, which would be raised from inside the
+  destruction of another component.
+
+### 5.1b The same pattern in the other bind source families
+
+`TioDataSetCustom`, `TioDataSetMaster`, `TioPrototypeBindSourceCustom` and
+`TioPrototypeBindSourceMaster` have the same four fields (`MasterBindSource`,
+`ETMfor`, `SelectorFor`, `WhereBuilderFor`). They received the same change:
+a `Notification` override (acting only on `opRemove`), and the setters
+(including `_InternalSetETMforPrivateField`) that remove the previous free
+notification registration and register the new one. These two families were
+changed by analogy and compile, but were NOT exercised in a running
+application.
 
 ### 5.2 Natural adapters (object and interface variants)
 
@@ -192,16 +208,15 @@ not reference count.
 
 ## 7. Known gaps and open questions
 
-Only the model presenter family (`TioModelPresenterCustom` /
-`TioModelPresenterMaster`) and the natural adapters are covered. A survey of
-the interface fields that point to components not owned by the holder found
-the following, NOT changed and NOT proven to be a problem in practice:
+The model presenter family (`TioModelPresenterCustom` /
+`TioModelPresenterMaster`), the natural adapters and (by analogy) the DataSet
+and PrototypeBindSource families are covered. A survey of the interface
+fields that point to components not owned by the holder found the following
+references, NOT changed and NOT proven to be a problem in practice:
 
-A) The same four fields, in sibling classes that were not touched:
-   `iORM.DB.DataSet.Custom` / `iORM.DB.DataSet.Master` and
-   `iORM.LiveBindings.PrototypeBindSource.Custom` / `.Master`
-   (`FMasterBindSource`, `FETMfor`, `FSelectorFor`, `FWhereBuilderFor`).
-   The pattern of section 5.1 applies unchanged.
+A) (done, see 5.1b) The same four fields in `iORM.DB.DataSet.Custom` /
+   `.Master` and `iORM.LiveBindings.PrototypeBindSource.Custom` / `.Master`.
+   Not exercised in a running application.
 
 B) References whose lifetime relation needs an analysis first, because the
    holder normally lives inside the same tree as the target and the real
@@ -232,6 +247,9 @@ Other open questions:
 
 - `Source/iORM.MVVM.ModelPresenter.Custom.pas`
 - `Source/iORM.MVVM.ModelPresenter.Master.pas`
+- `Source/iORM.DB.DataSet.Custom.pas`, `Source/iORM.DB.DataSet.Master.pas`
+- `Source/iORM.LiveBindings.PrototypeBindSource.Custom.pas`,
+  `Source/iORM.LiveBindings.PrototypeBindSource.Master.pas`
 - `Source/iORM.Exceptions.pas`
 - `Source/iORM.LiveBindings.NaturalActiveInterfaceObjectBindSourceAdapter.pas`
 - `Source/iORM.LiveBindings.NaturalActiveObjectBindSourceAdapter.pas`

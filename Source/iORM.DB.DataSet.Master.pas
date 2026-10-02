@@ -82,6 +82,7 @@ type
     function GetOnRecordChangeAction: TioBSOnRecordChangeAction;
     procedure SetOnRecordChangeAction(const Value: TioBSOnRecordChangeAction);
   protected
+    procedure Notification(AComponent: TComponent; Operation: TOperation); override;
     procedure DoBeforeOpen; override;  // In TioPrototypeBindSourceMaster is SetActive but here is DoBeforeOpen, DoAfterOpen and DoBeforeClose
     procedure DoBeforeScroll; override;  // In TioPrototypeBindSourceMaster is PosChanging but here is DoBeforeScroll
     // LoadType
@@ -181,6 +182,15 @@ destructor TioDataSetMaster.Destroy;
 begin
   FPersistence.Free;
   inherited;
+end;
+
+procedure TioDataSetMaster.Notification(AComponent: TComponent; Operation: TOperation);
+begin
+  inherited;
+
+  // The bind source referenced by WhereBuilderFor is being destroyed: forget it
+  if (Operation = opRemove) and Assigned(FWhereBuilderFor) and (AComponent = (FWhereBuilderFor as TComponent)) then
+    WhereBuilderFor := nil;
 end;
 
 procedure TioDataSetMaster.DoBeforeOpen;
@@ -293,7 +303,15 @@ end;
 
 procedure TioDataSetMaster.SetWhereBuilderFor(const AMasterBS: IioMasterBindSource);
 begin
+  // Remove free notification for WhereBuilderFor
+  if Assigned(FWhereBuilderFor) then
+    RemoveFreeNotification(FWhereBuilderFor as TComponent);
+
   FWhereBuilderFor := AMasterBS;
+
+  // Register for free notification of WhereBuilderFor
+  if Assigned(FWhereBuilderFor) then
+    FreeNotification(FWhereBuilderFor as TComponent);
 end;
 
 function TioDataSetMaster.BuildWhere(const AExecuteOnTarget: Boolean): IioWhere;

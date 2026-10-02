@@ -955,8 +955,9 @@ begin
   if Assigned(FMasterBindSource) and (AComponent = (FMasterBindSource as TComponent)) then
     MasterBindSource := nil;
 
+  // NB: Do not use the ETMfor property setter here, it is not allowed while the bind source is active
   if Assigned(FETMfor) and (AComponent = (FETMFor as TComponent)) then
-    ETMFor := nil;
+    _InternalSetETMforPrivateField(nil);
 
   if Assigned(FSelectorFor) and (AComponent = (FSelectorFor as TComponent)) then
     SelectorFor := nil;
