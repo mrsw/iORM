@@ -44,7 +44,12 @@ begin
       // Analyze the table and set it's status
       // Note: If the schema status is dbsCreate then all the tables must be dbsCreate (obviously)
       if (Schema.Status = stCreate) or not TableExists(LTable) then
-        LTable.Status := stCreate
+      begin
+        LTable.Status := stCreate;
+        // New table in an existing database: its foreign keys have to be created by the same update
+        if Schema.Status <> stCreate then
+          AnalyzeForeignKeysOfNewTable(LTable);
+      end
       else
       begin
         AnalyzeFields(LTable);
