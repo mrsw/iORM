@@ -14,6 +14,22 @@ build-metadata suffix on `IORM_VERSION` (`Source/iORM.pas`), e.g.
 Only fork-local changes are listed here; upstream's own history stays in
 `git log` (author `Maurizio Del Magno`) and is not duplicated.
 
+## +mrsw.33 (2026-10-10)
+
+- DBBuilder (Firebird): a table that does not exist yet in an already existing
+  database is now created together with its foreign keys by the same update.
+  Before, the analyzer called `AnalyzeForeignKeys` only for the tables that
+  already existed, so the new table was created without foreign keys and they
+  appeared only with the next update. New `AnalyzeForeignKeysOfNewTable` in
+  `TioDBBuilderDBAnalyzer`, called by `TioDBBuilderDBAnalyzerFirebird.Analyze`:
+  it marks all the foreign keys of the table as to be created and adds
+  `taForeignKeys` to its changes (the table stays `stCreate`), then
+  `AddOrAlterForeignKeys` adds them at the end of the script, after all the
+  tables were created. Creation of a whole new database is not affected.
+  Tried on an existing Firebird database: after dropping a table with a foreign
+  key, one `UpdateSchema` created the table with its single foreign key and a
+  second one added nothing.
+
 ## +mrsw.32 (2026-10-02)
 
 - Defensive fixes for two more dangling references, without an observed

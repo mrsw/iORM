@@ -55,6 +55,7 @@ type
     procedure AnalyzeFields(const ATable: IioDBBuilderSchemaTable); virtual;
     procedure AnalyzeIndexes(const ATable: IioDBBuilderSchemaTable); virtual;
     procedure AnalyzeForeignKeys(const ATable: IioDBBuilderSchemaTable); virtual;
+    procedure AnalyzeForeignKeysOfNewTable(const ATable: IioDBBuilderSchemaTable); virtual;
     function DatabaseExists: boolean; virtual;
     function FieldExists(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; virtual;
     function FieldModified(const ATable: IioDBBuilderSchemaTable; const AField: IioDBBuilderSchemaField): boolean; virtual;
@@ -206,6 +207,21 @@ begin
       ATable.Status := stUpdate;
     end;
   end;
+end;
+
+procedure TioDBBuilderDBAnalyzer.AnalyzeForeignKeysOfNewTable(const ATable: IioDBBuilderSchemaTable);
+var
+  LFK: IioDBBuilderSchemaFK;
+begin
+  // Carlo Marona (2026-10-10): A table that does not exist yet in an already existing database is created by the update script
+  //  without foreign keys (AnalyzeForeignKeys is called only for the tables that already exist), so they were created only
+  //  by the next update. Here all of its foreign keys are marked to be created, so AddOrAlterForeignKeys adds them in the
+  //  same script, after all the tables were created. The table keeps its stCreate status.
+  for LFK in ATable.ForeignKeys.Values do
+    LFK.Status := stCreate;
+
+  if ATable.ForeignKeys.Count > 0 then
+    ATable.AddChange(taForeignKeys);
 end;
 
 procedure TioDBBuilderDBAnalyzer.AnalyzeIndexes(const ATable: IioDBBuilderSchemaTable);
