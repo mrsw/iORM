@@ -44,7 +44,7 @@ Only fork-local changes are listed here; upstream's own history stays in
     interface without releasing it (`TioBSABaseDataSet._ForgetFreedBindSourceAdapter`),
     like `TioModelPresenterCustom.Destroy`.
   The review of the remaining references is recorded in
-  `Docs/Dangling-References-When-A-Source-Is-Destroyed-First.md`.
+  `Docs/Sviluppo/Dangling-References-When-A-Source-Is-Destroyed-First.md`.
   (branch `fix_Dangling_ETMfor_In_Where_And_DataSet_Adapter`)
 
 ## +mrsw.31 (2026-10-02)
@@ -74,7 +74,7 @@ Only fork-local changes are listed here; upstream's own history stays in
   `EioMasterBindSourceRecursionException` (a presenter cannot be its own
   `MasterBindSource`). The same pattern is NOT yet applied to the DataSet and
   PrototypeBindSource families nor to the other references listed in
-  `Docs/Dangling-References-When-A-Source-Is-Destroyed-First.md`.
+  `Docs/Sviluppo/Dangling-References-When-A-Source-Is-Destroyed-First.md`.
   (branches `fix_Natural_Adapter_Source_Free_Notification` and
   `fea_Manage_Free_Notification_Model_Presenter_Custom`)
 
