@@ -1,0 +1,176 @@
+<title>Backlog dei punti aperti - iORM (fork iORM_MrSw)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #faf8f3;
+    --paper-raised: #ffffff;
+    --ink: #211f1a;
+    --muted: #6b6357;
+    --line: #ddd6c7;
+    --accent: #3c6e63;
+    --bug: #a8402a;
+    --bug-bg: #f8e4dd;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #171613; --paper-raised: #201e1a; --ink: #eeeae0; --muted: #a39c8c;
+      --line: #38352c; --accent: #6fb3a4; --bug: #e08669; --bug-bg: #3a2019;
+    }
+  }
+  :root[data-theme="dark"] {
+    --paper: #171613; --paper-raised: #201e1a; --ink: #eeeae0; --muted: #a39c8c;
+    --line: #38352c; --accent: #6fb3a4; --bug: #e08669; --bug-bg: #3a2019;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font-family: "Public Sans", -apple-system, "Segoe UI", sans-serif;
+    padding-inline: 16px; padding-block: 40px; font-size: 15px; line-height: 1.5;
+  }
+  .page { max-width: 880px; margin-inline: auto; }
+  header.report-head { border-bottom: 3px solid var(--ink); padding-bottom: 20px; margin-bottom: 28px; }
+  .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-family: "Source Serif 4", Georgia, serif; font-weight: 700; font-size: clamp(28px, 5vw, 38px); margin: 0 0 10px; text-wrap: balance; }
+  .subtitle { color: var(--muted); font-size: 14px; margin: 0 0 18px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+  .stat { background: var(--paper-raised); border: 1px solid var(--line); border-radius: 6px; padding: 8px 14px; display: flex; align-items: baseline; gap: 8px; }
+  .stat b { font-family: "Source Serif 4", serif; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  section.group { margin-bottom: 34px; }
+  h2.group-title { font-family: "Source Serif 4", serif; font-size: 20px; font-weight: 600; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 10px; }
+  h2.group-title .count { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--muted); font-weight: 400; }
+  /* Plain block flow, not flex: Chromium print pagination can clip/drop content inside a flex
+     container that spans multiple printed pages (last items silently disappearing) - margin-based
+     spacing on li.item below paginates reliably instead. */
+  ol.items { list-style: none; margin: 0; padding: 0; }
+  li.item { background: var(--paper-raised); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px; padding: 12px 16px; margin-bottom: 12px; break-inside: avoid; page-break-inside: avoid; display: flex; gap: 12px; align-items: flex-start; }
+  li.item.is-bug { border-left-color: var(--bug); }
+  li.item.is-checked { opacity: .55; }
+  li.item.is-checked .item-title { text-decoration: line-through; }
+  .item-check {
+    flex: none; width: 19px; height: 19px; margin-top: 2px;
+    accent-color: var(--accent); cursor: pointer;
+  }
+  .item-content { flex: 1; min-width: 0; }
+  .item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; color: var(--muted); }
+  .id-chip { color: var(--ink); font-weight: 500; }
+  .badge { font-family: "Public Sans", sans-serif; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 100px; letter-spacing: .02em; }
+  .badge.label-bug { background: var(--bug-bg); color: var(--bug); }
+  .label-tag { font-family: "Public Sans", sans-serif; font-size: 11px; color: var(--muted); }
+  .label-tag::before { content: "#"; opacity: .6; }
+  h3.item-title { font-family: "Source Serif 4", serif; font-size: 16.5px; font-weight: 600; margin: 0 0 4px; text-wrap: balance; }
+  p.item-desc { margin: 0 0 4px; color: var(--ink); font-size: 13.5px; }
+  p.item-desc.item-note { color: var(--muted); font-style: italic; }
+  ul.item-bullets { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+  ul.item-bullets li { margin-bottom: 2px; }
+  footer.report-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .badge.type-0 { background: #efeade; color: #211f1a; }
+  @media print {
+    body { padding: 0; font-size: 12.5px; background: #fff; color: #000; }
+    :root, :root[data-theme] { --paper:#fff; --paper-raised:#fff; --ink:#000; --muted:#444; --line:#bbb; --accent:#000; --bug:#000; --bug-bg:#eee; }
+    .page { max-width: none; }
+    li.item { border-color: #999 !important; break-inside: avoid; }
+    .item-check { accent-color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    a { color: inherit; text-decoration: none; }
+  }
+  code { font-family: "JetBrains Mono", monospace; font-size: .9em; background: var(--paper); padding: 0 3px; border-radius: 3px; }
+</style>
+
+<div class="page">
+  <header class="report-head">
+    <p class="eyebrow">Backlog &middot; punti aperti di iORM (fork iORM_MrSw)</p>
+    <h1>Backlog dei punti aperti - iORM (fork iORM_MrSw)</h1>
+    <p class="subtitle">Generato il 2026-10-13 da Backlog-Aperto.md &mdash; <span id="rangeLabel"></span></p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div id="groups"></div>
+
+  <footer class="report-foot">
+    <span>Fonte: Backlog-Aperto.md</span>
+    <span id="totalLabel"></span>
+  </footer>
+</div>
+
+<script>
+  const items = [{"iid": "A1", "title": "<code>Reload</code> non notifica mai i controlli collegati (ex D2a)", "descHtml": "<p class=\"item-desc\">confermato nel sorgente (<code>iORM.LiveBindings.CommonBSAPersistence.pas</code>, riga 400: <code>GetReloadTerminateMethod(..., False); // Notify = false (verificar</code>).</p>", "type": "A. Bug e qualità", "labels": ["memoria", "git"], "isBug": true, "created": "", "updated": "", "confidential": false, "url": ""}, {"iid": "A2", "title": "Audit del pattern &quot;<code>Result</code> non inizializzato&quot; (ex D2b)", "descHtml": "<p class=\"item-desc\">da fare dopo il bug di <code>TioPersistenceStrategyDB.Count</code>, già corretto con <code>Result := 0;</code> subito dopo <code>inherited;</code> (a luglio faceva rispondere <code>True</code> a <code>io.Exists&lt;T&gt;</code> con zero righe). Cercare nella libreria le funzioni con <code>Result</code> numerico o booleano che lo accumulano o lo assegnano solo in alcuni rami.</p>", "type": "A. Bug e qualità", "labels": ["memoria", "git"], "isBug": false, "created": "", "updated": "", "confidential": false, "url": ""}, {"iid": "A3", "title": "Errore <code>GetBSA</code> con <code>TypeName</code> vuoto in chiusura (ex D2c)", "descHtml": "<p class=\"item-desc\">visto una volta il 2026-10-02 in Exigit, da riprodurre. Sospetto, non verificato: le modifiche del fork +mrsw.30-32 contro i riferimenti dangling.</p>", "type": "A. Bug e qualità", "labels": ["memoria", "git"], "isBug": true, "created": "", "updated": "", "confidential": false, "url": ""}];
+  const typeOrder = ["A. Bug e qualità"];
+
+  const groupsEl = document.getElementById("groups");
+  const statsEl = document.getElementById("stats");
+  const totalEl = document.getElementById("totalLabel");
+  const rangeEl = document.getElementById("rangeLabel");
+
+  const bugs = items.filter(i => i.isBug);
+  const dates = items.map(i => i.created).filter(Boolean).sort();
+
+  rangeEl.textContent = items.length + " punti" + (dates.length ? " (" + dates[0] + " to " + dates[dates.length - 1] + ")" : "");
+  totalEl.textContent = items.length + " voci totali";
+
+  const stats = [{n: items.length, label: "Totale"}];
+  typeOrder.forEach(t => stats.push({n: items.filter(i => i.type === t).length, label: t}));
+  stats.push({n: bugs.length, label: "Bug"});
+  statsEl.innerHTML = stats.map(s => `<div class="stat"><b>${s.n}</b><span>${s.label}</span></div>`).join("");
+
+  const CHECK_STORAGE_KEY = "open-backlog-iorm-checked:" + "Backlog-Aperto.md";
+
+  function loadChecked() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(CHECK_STORAGE_KEY) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  function saveChecked(set) {
+    try {
+      localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify([...set]));
+    } catch (e) { /* ignore - private window, blocked storage, etc. */ }
+  }
+
+  const checkedIds = loadChecked();
+
+  window.toggleItem = function (iid, checked) {
+    if (checked) checkedIds.add(iid); else checkedIds.delete(iid);
+    saveChecked(checkedIds);
+    const li = document.getElementById("item-" + iid);
+    if (li) li.classList.toggle("is-checked", checked);
+  };
+
+  function renderItem(it) {
+    const typeIndex = typeOrder.indexOf(it.type);
+    const typeBadge = `<span class="badge type-${typeIndex}">${it.type}</span>`;
+    const bugBadge = it.isBug ? `<span class="badge label-bug">bug</span>` : "";
+    const otherLabels = it.labels.filter(l => l.toLowerCase() !== "bug")
+      .map(l => `<span class="label-tag">${l}</span>`).join("");
+    const dateStr = `${it.iid}`;
+    const conf = it.confidential ? ` &middot; 🔒` : "";
+    const isChecked = checkedIds.has(it.iid);
+    return `<li class="item${it.isBug ? " is-bug" : ""}${isChecked ? " is-checked" : ""}" id="item-${it.iid}">
+      <input type="checkbox" class="item-check" aria-label="Segna come fatto: ${it.title}"${isChecked ? " checked" : ""} onchange="toggleItem('${it.iid}', this.checked)">
+      <div class="item-content">
+        <div class="item-meta">
+          <span class="id-chip">${dateStr}${conf}</span>
+          ${typeBadge}${bugBadge}${otherLabels}
+        </div>
+        <h3 class="item-title">${it.title}</h3>
+        ${it.descHtml}
+      </div>
+    </li>`;
+  }
+
+  function renderGroup(name) {
+    const list = items.filter(i => i.type === name);
+    if (!list.length) return "";
+    return `<section class="group">
+      <h2 class="group-title">${name} <span class="count">${list.length}</span></h2>
+      <ol class="items">${list.map(renderItem).join("")}</ol>
+    </section>`;
+  }
+
+  groupsEl.innerHTML = typeOrder.map(renderGroup).join("");
+</script>
