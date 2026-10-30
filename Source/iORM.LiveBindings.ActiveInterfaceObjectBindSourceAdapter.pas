@@ -269,7 +269,12 @@ begin
     FMasterAdaptersContainer.RemoveDetailBindSourceAdapter(Self);
   // Free the DetailAdaptersContainer
   if Assigned(FDetailAdaptersContainer) then
+  begin
     FDetailAdaptersContainer.Free;
+    // The container is freed: forget the interface without releasing it, otherwise the compiler generated
+    //  cleanup of the instance would call _Release on a freed object (random access violation).
+    Pointer(FDetailAdaptersContainer) := nil;
+  end;
   inherited;
 end;
 

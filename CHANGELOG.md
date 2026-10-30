@@ -14,6 +14,26 @@ build-metadata suffix on `IORM_VERSION` (`Source/iORM.pas`), e.g.
 Only fork-local changes are listed here; upstream's own history stays in
 `git log` (author `Maurizio Del Magno`) and is not duplicated.
 
+## +mrsw.34 (2026-10-30)
+
+- Fixed a random access violation when a ViewModel is destroyed: a detail bind
+  source registered itself in the `FDetailBindSourceContainer` of its master but
+  never left it, so a master destroyed after its details released interfaces of
+  freed components in its destructor (`TComponent._Release`). The detail now
+  unregisters itself from the master in its destructor, in
+  `TioModelPresenterCustom`, `TioDataSetCustom` and
+  `TioPrototypeBindSourceCustom`.
+- `UnregisterDetailBindSource` had an inverted condition in the same three
+  classes (`if not Contains then Remove`) and never removed anything.
+- Fixed a random access violation when an adapter is destroyed, seen closing a
+  dialog (`_IntfClear` in `CleanupInstance`): the destructor frees the
+  `FDetailAdaptersContainer` through the interface but the field stayed
+  assigned, so the compiler generated cleanup called `_Release` on a freed
+  object, harmless until its memory was reused. The field is now reset without
+  releasing it, in `TioActiveObjectBindSourceAdapter`,
+  `TioActiveInterfaceObjectBindSourceAdapter`, `TioActiveListBindSourceAdapter`
+  and `TioActiveInterfaceListBindSourceAdapter`.
+
 ## +mrsw.33 (2026-10-10)
 
 - DBBuilder (Firebird): a table that does not exist yet in an already existing

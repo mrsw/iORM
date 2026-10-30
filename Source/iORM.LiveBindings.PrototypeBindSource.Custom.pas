@@ -476,6 +476,10 @@ begin
   // If the new AETMfor is assigned then unregister itself
   if Assigned(FETMFor) then
     FETMfor.UnregisterDetailBindSource(Self);
+  // A detail is destroyed before its master when it comes later in the components list of the owner:
+  // without this the master keeps a reference to a freed component and releases it in its destructor
+  if Assigned(FMasterBindSource) then
+    FMasterBindSource.UnregisterDetailBindSource(Self);
   // If the DetailPresenterContainer was created then destroy it
   if Assigned(FDetailBindSourceContainer) then
     FDetailBindSourceContainer.Free;
@@ -952,7 +956,7 @@ procedure TioPrototypeBindSourceCustom.UnregisterDetailBindSource(const ADetailB
 begin
   if not Assigned(FDetailBindSourceContainer) then
     FDetailBindSourceContainer := TList<IioBindSource>.Create;
-  if not FDetailBindSourceContainer.Contains(ADetailBindSource) then
+  if FDetailBindSourceContainer.Contains(ADetailBindSource) then
     FDetailBindSourceContainer.Remove(ADetailBindSource);
 end;
 
