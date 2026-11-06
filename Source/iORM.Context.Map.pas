@@ -51,8 +51,6 @@ type
     FRttiType: TRttiInstanceType;
     FTable: IioTable;
     FTrueClassVirtualMap: IioMap;
-    /// Find the progenitor class map mapped on the same table and connection (for TrueClassVirtualMap creation purposes)
-    function _FindProgenitorSameTableAndConnection: IioMap;
   public
     constructor Create(AClassRef:TioClassRef; ARttiContext:TRttiContext; ARttiType:TRttiInstanceType; ATable:IioTable; AProperties:IioProperties); overload;
     function BlobFieldExists: Boolean;
@@ -68,6 +66,8 @@ type
     procedure SetDIContainerImplementersItem(const AValue:TioDIContainerImplementersItem);
     /// This method build the part of the true class virtual map related to this class
     procedure BuildTrueClassVirtualMap;
+    /// This method adds the properties of this class to the TrueClassVirtualMaps of its ancestors mapped on the same table and connection
+    procedure CopyPropertiesToAncestorsTrueClassVirtualMaps;
     /// Duplicate itself as a new TrueClassVirtualMap
     function DuplicateToTrueClassMap: IioMap;
     /// Get the relative TrueClassVirtualMap mapped on the same table and connection
@@ -101,39 +101,36 @@ begin
   Result := FTable.GetTrueClass;
 end;
 
-function TioMap._FindProgenitorSameTableAndConnection: IioMap;
+procedure TioMap.CopyPropertiesToAncestorsTrueClassVirtualMaps;
 var
   LCurrentRttiInstanceType: TRttiInstanceType;
   LCurrentMap: IioMap;
 begin
-  Result := Self;
   LCurrentRttiInstanceType := FRttiType.BaseType;
-  // Cicla finchè c'è una classe antenata (in pratica fino al TObject)
-  while (LCurrentRttiInstanceType <> nil) do
+  // Loop for all the ancestor classes (up to TObject): the properties of this class are added to the
+  //  TrueClassVirtualMap of every ancestor entity mapped on the same table and connection, because a
+  //  load by that ancestor can return objects of this class. The ancestors that are not entities
+  //  (e.g. an abstract common ancestor without the ioEntity attribute) are skipped.
+  while LCurrentRttiInstanceType <> nil do
   begin
-    // Se la classe attuale è mappata (quindi è una entity) allora la considera altrimenti la salta e passa alla prossima
-    // (in pratica considera solo le entity quindi se c'è ad esempmio una classe astratta come antenato comune ma questa
-    // giustamente non è una entità (in quanto astratta non c'è l'attributo ioEntity) questa non viene considerata.
     if TioMapContainer.Exist(LCurrentRttiInstanceType.Name) then
     begin
       LCurrentMap := TioMapContainer.GetMap(LCurrentRttiInstanceType.Name, False);
-      // Se la classe corrente è mappata sulla stessa tabella/connessione...
       if (LCurrentMap.GetTable.TableName = FTable.TableName) and (LCurrentMap.GetTable.GetConnectionDefName = FTable.GetConnectionDefName) then
-        Result := LCurrentMap;
+        FProperties.CopyPropertiesToTrueClassVirtualMap(LCurrentMap.GetTrueClassVirtualMap.GetProperties);
     end;
-    // Go to the next next ancestor class
     LCurrentRttiInstanceType := LCurrentRttiInstanceType.BaseType;
   end;
 end;
 
 procedure TioMap.BuildTrueClassVirtualMap;
 begin
-  // Find the progenitor class map mapped on the same table and connection then
-  //  create the TrueClassVirtualMap and add it to the TioMapContainer (if not already exists)
-  //  then copy into it the owned properties (if not already exists).
-  FTrueClassVirtualMap := _FindProgenitorSameTableAndConnection;
-  if not FTrueClassVirtualMap.IsTrueClassVirtualMap then
-    FTrueClassVirtualMap := TioMapContainer.AddTrueClassVirtualMap(FTrueClassVirtualMap);
+  // Every entity has its own TrueClassVirtualMap: its own properties first, then (added later by
+  //  CopyPropertiesToAncestorsTrueClassVirtualMaps of each descendant) the properties of its
+  //  descendants mapped on the same table and connection. So a property name is always resolved on
+  //  the class the load is for, even when descendants on other branches of the hierarchy have a
+  //  property with the same name mapped on a different field.
+  FTrueClassVirtualMap := TioMapContainer.AddTrueClassVirtualMap(Self);
   FProperties.CopyPropertiesToTrueClassVirtualMap(FTrueClassVirtualMap.GetProperties);
 end;
 

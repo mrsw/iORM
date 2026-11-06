@@ -236,6 +236,15 @@ begin
       _AutoregisterAsDescendantClass;
     end;
   end;
+  // Second pass (all the TrueClassVirtualMaps exist now): add the properties of every entity to the
+  //  TrueClassVirtualMaps of its ancestors mapped on the same table and connection. It is a separate
+  //  pass so that every TrueClassVirtualMap starts with the properties of its own class.
+  for LKey in LKeyArray do
+  begin
+    LMap := FInternalContainer.Items[LKey].GetMap;
+    if not LMap.IsTrueClassVirtualMap then
+      LMap.CopyPropertiesToAncestorsTrueClassVirtualMaps;
+  end;
 end;
 
 class procedure TioMapContainer._CleanUp;

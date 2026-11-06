@@ -1097,16 +1097,21 @@ end;
 
 function TioWhere.GetSqlWithTrueClass(const AMap: IioMap; const AIsTrueClass: Boolean; const ATrueClass: IioTrueClass): String;
 begin
-  Result := Self.GetSql(AMap);
+  Result := Self.GetSql(AMap, False);
   if AIsTrueClass then
   begin
+    // The user conditions are enclosed in parentheses, otherwise an OR among them would bypass the
+    //  TrueClass condition (AND has a higher precedence than OR) and the query could return rows of
+    //  other classes mapped on the same table
     if Result = '' then
       Result := 'WHERE '
     else
-      Result := Result + ' AND ';
+      Result := 'WHERE (' + Result + ') AND ';
     // Result := Result + ATrueClass.GetSqlFieldName + ' LIKE ' + TioDbFactory.SqlDataConverter.StringToSQL('%<'+ATrueClass.GetClassName+'>%');
     Result := Result + ATrueClass.GetSqlFieldName + ' LIKE :' + ATrueClass.GetSqlParamName;
-  end;
+  end
+  else if Result <> '' then
+    Result := 'WHERE ' + Result;
 end;
 
 function TioWhere.GetTypeAlias: String;
