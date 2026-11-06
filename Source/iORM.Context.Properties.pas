@@ -1041,10 +1041,29 @@ end;
 procedure TioProperties.CopyPropertiesToTrueClassVirtualMap(const ATrueClassVirtualMapProperties: IioProperties);
 var
   LProperty: IioProperty;
+
+  // A property already exists in the TrueClassVirtualMap if it has the same name, unless both
+  // are mapped on a field (select compliant) and the fields are different: two descendant
+  // classes on the same table can map a property with the same name on different fields
+  // (e.g. FiscalCode on PersFiscalCode and on LEFiscalCode) and the select of the
+  // TrueClassVirtualMap must contain both fields, because every object is then loaded with the
+  // map of its own true class.
+  function _SamePropertyExists(const AProperty: IioProperty): Boolean;
+  var
+    LExistingProperty: IioProperty;
+  begin
+    Result := False;
+    for LExistingProperty in ATrueClassVirtualMapProperties do
+      if LExistingProperty.GetName.ToUpper.Equals(AProperty.GetName.ToUpper) and
+        not (LExistingProperty.IsSqlSelectRequestCompliant and AProperty.IsSqlSelectRequestCompliant and
+        not LExistingProperty.GetSqlFieldName(True).ToUpper.Equals(AProperty.GetSqlFieldName(True).ToUpper)) then
+        Exit(True);
+  end;
+
 begin
   // Copy owned properties to TrueClassVirtualMap.Properties if not already exists
   for LProperty in FPropertyItems do
-    if not ATrueClassVirtualMapProperties.PropertyExists(LProperty.GetName) then
+    if not _SamePropertyExists(LProperty) then
       ATrueClassVirtualMapProperties.Add(LProperty);
   // Copy ObjStatus property to TrueClassVirtualMap.Properties if not already exists
   if ObjStatusPropertyExist and not ATrueClassVirtualMapProperties.ObjStatusPropertyExist then

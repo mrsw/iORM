@@ -72,6 +72,8 @@ type
     function GetTrueClassVirtualMap: IioMap;
     /// This method build the part of the true class virtual map related to this class
     procedure BuildTrueClassVirtualMap;
+    /// This method adds the properties of this class to the TrueClassVirtualMaps of its ancestors mapped on the same table and connection
+    procedure CopyPropertiesToAncestorsTrueClassVirtualMaps;
   end;
 
 implementation
