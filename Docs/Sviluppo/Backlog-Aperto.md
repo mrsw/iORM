@@ -1,6 +1,6 @@
 # Backlog dei punti aperti - iORM (fork iORM_MrSw)
 
-Stato al 2026-10-13. Raccoglie i punti ancora aperti di iORM (fork iORM_MrSw) ricavati dalla memoria di lavoro (note di
+Stato al 2026-11-07. Raccoglie i punti ancora aperti di iORM (fork iORM_MrSw) ricavati dalla memoria di lavoro (note di
 progetto) e da git. Nasce il 2026-10-13 dal backlog di Exigit (`Docs\Sviluppo\Backlog-Aperto-Non-GitLab.md`
 nel repo Exigit), da cui sono state spostate le voci che riguardano questo repo: gli ID sono propri di
 questo documento e, tra parentesi, c'è l'ID che la voce aveva in Exigit.
@@ -26,6 +26,12 @@ lettera, per esempio `A1a` e `A1b`, perché ogni scheda dell'HTML ha un solo arg
 | A1 | **`Reload` non notifica mai i controlli collegati (ex D2a):** confermato nel sorgente (`iORM.LiveBindings.CommonBSAPersistence.pas`, riga 400: `GetReloadTerminateMethod(..., False); // Notify = false (verificar`). | M, G |
 | A2 | **Audit del pattern "`Result` non inizializzato" (ex D2b):** da fare dopo il bug di `TioPersistenceStrategyDB.Count`, già corretto con `Result := 0;` subito dopo `inherited;` (a luglio faceva rispondere `True` a `io.Exists<T>` con zero righe). Cercare nella libreria le funzioni con `Result` numerico o booleano che lo accumulano o lo assegnano solo in alcuni rami. | M, G |
 | A3 | **Errore `GetBSA` con `TypeName` vuoto in chiusura (ex D2c):** visto una volta il 2026-10-02 in Exigit, da riprodurre. Sospetto, non verificato: le modifiche del fork +mrsw.30-32 contro i riferimenti dangling. | M, G |
+
+## B. Miglioramenti futuri
+
+| # | Punto | Fonte |
+|---|---|---|
+| B1 | **`ORDER BY` e paginazione non globali nei caricamenti per interfaccia su più tabelle:** quando un'interfaccia è implementata da classi su tabelle diverse, senza un antenato comune mappato sulla stessa tabella, `TioPersistenceStrategyDB._DoLoadList` (e `LoadDataSet`) esegue una query per ogni tabella risolta (`rmAllDistinctByConnectionAndTable`) e accoda i risultati. L'`ORDER BY` e il limite (`SELECT FIRST %d SKIP %d` in `TioSqlGeneratorFirebird.GenerateSqlSelect`) valgono dentro ciascuna query: l'elenco esce ordinato a blocchi, uno per tabella, e con la paginazione progressiva ogni pagina aggiunge un pezzo di ciascun blocco. Correzione possibile: una sola select con `UNION ALL` dei rami (colonne mancanti a `NULL`, discriminatore della classe per riga come nel TrueClass), `ORDER BY` e limite sull'insieme; da valutare anche `Count`, `Max`/`Min` e le WHERE con proprietà annidate. Caso noto in Exigit: `ICadastralLocation` (`Municipalities` + `BirthLocations`), oggi non usato da nessuna lista (le liste caricano `IBirthLocation`, su una sola tabella), quindi non urgente. Il caso con antenato comune mappato sulla stessa tabella è già corretto (`Polymorphic-Loads-With-A-Mapped-Common-Ancestor.md`). | M, G |
 
 ## Chiusi di recente (non più da fare)
 
