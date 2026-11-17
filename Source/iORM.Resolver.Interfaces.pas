@@ -41,7 +41,11 @@ uses
 type
 
   // Resolver mode
-  TioResolverMode = (rmAll, rmAllDistinctByConnectionAndTable, rmSingle);
+  //  rmAllMergingSiblingsByConnectionAndTable: like rmAllDistinctByConnectionAndTable but, for an interface, the sibling
+  //  classes implementing it on the same table and connection without a common mapped ancestor (more far ancestors on
+  //  the same table) are resolved as their one SiblingClassesVirtualMap, so a load runs one query for all of them
+  //  (global order by and limit)
+  TioResolverMode = (rmAll, rmAllDistinctByConnectionAndTable, rmAllMergingSiblingsByConnectionAndTable, rmSingle);
 
   // Resolver strategy
   TioResolverStrategy = (rsByDependencyInjection, rsByRtti, rsByMaps);

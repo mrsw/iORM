@@ -184,13 +184,22 @@ var
   ASqlItem: IioSqlItem;
   ASqlItemWhere: IioSqlItemWhere;
   LOriginalClassName, LFarAncestorClassName: String;
+  LSiblingClassNames: TArray<String>;
+  I: Integer;
 begin
   for ASqlItem in AContext.Where.GetWhereItems do
   begin
     if Supports(ASqlItem, IioSqlItemWhere, ASqlItemWhere) and ASqlItemWhere.HasParameter then
       ParamByName_SetValue(ASqlItemWhere.GetSqlParamName(AContext.Map), ASqlItemWhere.GetValue(AContext.Map).AsVariant);
   end;
-  if AContext.IsTrueClass then
+  // A SiblingClassesVirtualMap has one TrueClass parameter for every sibling class (see TioWhere.GetSqlWithTrueClass)
+  if AContext.IsTrueClass and AContext.Map.IsSiblingClassesVirtualMap then
+  begin
+    LSiblingClassNames := AContext.Map.GetSiblingClassNames;
+    for I := 0 to High(LSiblingClassNames) do
+      ParamByName_SetValue(AContext.GetTrueClass.GetSqlParamName + '_' + (I + 1).ToString, '%' + LSiblingClassNames[I] + '%');
+  end
+  else if AContext.IsTrueClass then
   begin
     LOriginalClassName := AContext.OriginalNonTrueClassMap.GetClassName;
     LFarAncestorClassName := io.di.Locate(AContext.OriginalNonTrueClassMap.GetClassName).GetItem.FarAncestorClassSameInterfaceAndTableAndConnection;

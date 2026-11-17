@@ -103,6 +103,7 @@ type
     class function ImplementersExists(AKey: TioDIContainerKey): Boolean; overload;
     class function Get(AKey: TioDIContainerKey; ASubKey: TioDIContainerImplementersKey): TioDIContainerImplementersItem;
     class function GetInterfaceImplementers(AKey: TioDIContainerKey): TioDIContainerValue;
+    class function GetKeys: TArray<TioDIContainerKey>;
     class procedure Remove(AKey: TioDIContainerKey; ASubKey: TioDIContainerImplementersKey);
   end;
 
@@ -1202,6 +1203,11 @@ begin
   Result := Self.FContainer.Items[AKey];
 end;
 
+class function TioDependencyInjectionContainer.GetKeys: TArray<TioDIContainerKey>;
+begin
+  Result := Self.FContainer.Keys.ToArray;
+end;
+
 class function TioDependencyInjectionContainer.ImplementersExists(AKey: TioDIContainerKey): Boolean;
 begin
   AKey := Uppercase(AKey);
@@ -2082,6 +2088,7 @@ class function TioDependencyInjectionResolverBase.Resolve(const ATypeName: Strin
     LMap: IioMap;
     LCurrentConnectionAndTable: String;
     LConnectionAndTableList: TStrings;
+    LSiblingClassesVirtualMapName: String;
   begin
     LConnectionAndTableList := TStringList.Create;
     try
@@ -2093,6 +2100,7 @@ class function TioDependencyInjectionResolverBase.Resolve(const ATypeName: Strin
         // NB: FOR ENTITY PERSISTENCE PURPOSES ONLY
         if not LImplementer.IsEntity then
           Continue;
+        LSiblingClassesVirtualMapName := '';
         // If the Use of maps info are enabled (default) then retreive ConnectionDefName and TableNamenfrom the map
         // and compose it together to avoid duplicate.
         // Else if the use of maps info are not enabled then return an empty string as ConnectionAndTable name
@@ -2102,13 +2110,26 @@ class function TioDependencyInjectionResolverBase.Resolve(const ATypeName: Strin
         begin
           LMap := TioMapContainer.GetMap(LImplementer.ClassName);
           LCurrentConnectionAndTable := LMap.GetTable.GetConnectionDefName + '.' + LMap.GetTable.TableName + '.' + LImplementer.FarAncestorClassSameInterfaceAndTableAndConnection;
+          // If the sibling classes on this table and connection are merged then all of them are resolved as their
+          //  one SiblingClassesVirtualMap (one query for all the classes)
+          if (AResolverMode = rmAllMergingSiblingsByConnectionAndTable) and TioUtilities.IsAnInterfaceTypeName(ATypeName) then
+          begin
+            LSiblingClassesVirtualMapName := TioMapContainer.SiblingClassesVirtualMapName(ATypeName, LMap.GetTable.GetConnectionDefName,
+              LMap.GetTable.TableName);
+            if TioMapContainer.Exist(LSiblingClassesVirtualMapName) then
+              LCurrentConnectionAndTable := LSiblingClassesVirtualMapName
+            else
+              LSiblingClassesVirtualMapName := '';
+          end;
         end
         else
           LCurrentConnectionAndTable := '';
         // Add the implementer class to the result ConnectionAndTableList
         if (AResolverMode = rmAll) or (LConnectionAndTableList.IndexOf(LCurrentConnectionAndTable) = -1) then
         begin
-          if TioUtilities.IsAnInterfaceTypeName(ATypeName) then
+          if not LSiblingClassesVirtualMapName.IsEmpty then
+            Result.Add(LSiblingClassesVirtualMapName)
+          else if TioUtilities.IsAnInterfaceTypeName(ATypeName) then
             Result.Add(LImplementer.FarAncestorClassSameInterfaceAndTableAndConnection)
           else
             Result.Add(LImplementer.ClassName);
@@ -2124,7 +2145,7 @@ begin
   // Create the ResolvedTypeList
   Result := TioResolverFactory.GetResolvedTypeList;
   // If ResolverMode = rmAll and Alias is NOT specified...
-  if (AResolverMode <= rmAllDistinctByConnectionAndTable) and AAlias.IsEmpty then
+  if (AResolverMode <> rmSingle) and AAlias.IsEmpty then
     _NestedResolveInterface
   else
     Result.Add(Self.Container.Get(ATypeName, AAlias).ClassName);

@@ -80,6 +80,11 @@ type
     /// This method build all TrueClassVirtualMaps for all entities and register
     ///  the current map as descendant of all it's ancestor entities
     class procedure BuildTrueClassVirtualMapsAndRegisterAsDescendant;
+    /// This method build a SiblingClassesVirtualMap for every interface implemented on the same table and connection by
+    ///  sibling classes without a common mapped ancestor (more far ancestors on the same table)
+    class procedure BuildSiblingClassesVirtualMaps;
+    /// This method marks as ambiguous the property names of a SiblingClassesVirtualMap mapped on different fields
+    class procedure MarkAmbiguousPropertiesOfSiblingClassesVirtualMap(const ASiblingClassesVirtualMap: IioMap);
   public
     /// This method creates the internal container instance and initiates its initialization
     class procedure _Build;
@@ -94,6 +99,8 @@ type
     class function GetConnectionDefName(const AClassName: String): String;
     class function GetMap(const AClassName: String; const RaiseAnExceptionIfNotFound: Boolean = True): IioMap;
     class function GetAutodetectedHasManyRelationCollection: TList<IioProperty>;
+    /// The name of the SiblingClassesVirtualMap of an interface on a table and connection
+    class function SiblingClassesVirtualMapName(const AInterfaceName, AConnectionDefName, ATableName: String): String;
   end;
 
   // Enumerated container
@@ -159,7 +166,8 @@ implementation
 
 uses
   iORM.Context.Factory, iORM.Exceptions,
-  iORM.RttiContext.Factory, iORM.Attributes, iORM, System.SysUtils, iORM.DependencyInjection;
+  iORM.RttiContext.Factory, iORM.Attributes, iORM, System.SysUtils, iORM.DependencyInjection,
+  iORM.DependencyInjection.Implementers, iORM.Context.Map;
 
 { TioContextContainer }
 
@@ -247,6 +255,86 @@ begin
   end;
 end;
 
+class procedure TioMapContainer.BuildSiblingClassesVirtualMaps;
+var
+  LInterfaceName: String;
+  LImplementer: TioDIContainerImplementersItem;
+  LMap: IioMap;
+  LGroupKey: String;
+  LGroups: TObjectDictionary<String, TStringList>;
+  LGroup: TPair<String, TStringList>;
+  LExcludedGroupKeys: TStringList;
+  LSiblingClassesVirtualMap: IioMap;
+  LSiblingClassName: String;
+begin
+  LGroups := TObjectDictionary<String, TStringList>.Create([doOwnsValues]);
+  LExcludedGroupKeys := TStringList.Create;
+  try
+    for LInterfaceName in TioDependencyInjectionContainer.GetKeys do
+    begin
+      if TioUtilities.IsAnInterfaceTypeName(LInterfaceName) then
+      begin
+        LGroups.Clear;
+        LExcludedGroupKeys.Clear;
+        // Group the far ancestors of the entities implementing the interface by table and connection
+        for LImplementer in TioDependencyInjectionContainer.GetInterfaceImplementers(LInterfaceName) do
+        begin
+          if LImplementer.IsEntity then
+            LMap := GetMap(LImplementer.ClassName, False)
+          else
+            LMap := nil;
+          if Assigned(LMap) then
+          begin
+            LGroupKey := SiblingClassesVirtualMapName(LInterfaceName, LMap.GetTable.GetConnectionDefName, LMap.GetTable.TableName);
+            // Only the TrueClass tables can merge the classes: the ClassInfo conditions select the rows of the classes
+            if LMap.GetTable.IsNotPersistedEntity or not LMap.GetTable.IsTrueClass then
+              LExcludedGroupKeys.Add(LGroupKey);
+            if not LGroups.ContainsKey(LGroupKey) then
+              LGroups.Add(LGroupKey, TStringList.Create);
+            if LGroups.Items[LGroupKey].IndexOf(LImplementer.FarAncestorClassSameInterfaceAndTableAndConnection) = -1 then
+              LGroups.Items[LGroupKey].Add(LImplementer.FarAncestorClassSameInterfaceAndTableAndConnection);
+          end;
+        end;
+        // A SiblingClassesVirtualMap for every table and connection with more far ancestors: the properties of the
+        //  TrueClassVirtualMaps of all of them (that already contain the properties of their descendants)
+        for LGroup in LGroups do
+        begin
+          if (LGroup.Value.Count > 1) and (LExcludedGroupKeys.IndexOf(LGroup.Key) = -1) then
+          begin
+            LSiblingClassesVirtualMap := TioSiblingClassesVirtualMap.Create(GetMap(LGroup.Value[0]), LGroup.Value.ToStringArray);
+            for LSiblingClassName in LGroup.Value do
+              GetMap(LSiblingClassName).GetTrueClassVirtualMap.GetProperties.CopyPropertiesToTrueClassVirtualMap(
+                LSiblingClassesVirtualMap.GetProperties);
+            MarkAmbiguousPropertiesOfSiblingClassesVirtualMap(LSiblingClassesVirtualMap);
+            FInternalContainer.Add(LGroup.Key, TioMapSlot.CreateByMap(LSiblingClassesVirtualMap));
+          end;
+        end;
+      end;
+    end;
+  finally
+    LExcludedGroupKeys.Free;
+    LGroups.Free;
+  end;
+end;
+
+class procedure TioMapContainer.MarkAmbiguousPropertiesOfSiblingClassesVirtualMap(const ASiblingClassesVirtualMap: IioMap);
+var
+  LProperty: IioProperty;
+  LOtherProperty: IioProperty;
+begin
+  // CopyPropertiesToTrueClassVirtualMap adds a property with the name of one already present only if both are mapped
+  //  on a field and the fields are different, so two properties with the same name are ambiguous
+  for LProperty in ASiblingClassesVirtualMap.GetProperties do
+    for LOtherProperty in ASiblingClassesVirtualMap.GetProperties do
+      if (LProperty <> LOtherProperty) and LProperty.GetName.ToUpper.Equals(LOtherProperty.GetName.ToUpper) then
+        ASiblingClassesVirtualMap.GetProperties.AddAmbiguousPropertyName(LProperty.GetName);
+end;
+
+class function TioMapContainer.SiblingClassesVirtualMapName(const AInterfaceName, AConnectionDefName, ATableName: String): String;
+begin
+  Result := (SIBLINGCLASSES_VIRTUALMAP_NAME_PREFIX + AInterfaceName + '@' + AConnectionDefName + '.' + ATableName).ToUpper;
+end;
+
 class procedure TioMapContainer._CleanUp;
 begin
   FInternalContainer.Free;
@@ -316,6 +404,8 @@ begin
     TioContextFactory.GenerateAutodetectedHasManyRelationVirtualPropertyOnDetails;
     // This method build all TrueClassVirtualMaps for all entities
     BuildTrueClassVirtualMapsAndRegisterAsDescendant;
+    // This method build the SiblingClassesVirtualMaps (it needs the TrueClassVirtualMaps)
+    BuildSiblingClassesVirtualMaps;
   finally
     FreeAndNil(FAutodetectedHasManyRelationCollection);
   end;

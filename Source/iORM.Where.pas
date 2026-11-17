@@ -1057,6 +1057,9 @@ begin
 end;
 
 function TioWhere.GetSqlWithTrueClass(const AMap: IioMap; const AIsTrueClass: Boolean; const ATrueClass: IioTrueClass): String;
+var
+  LSiblingConditions: String;
+  I: Integer;
 begin
   Result := Self.GetSql(AMap, False);
   if AIsTrueClass then
@@ -1069,7 +1072,21 @@ begin
     else
       Result := 'WHERE (' + Result + ') AND ';
     // Result := Result + ATrueClass.GetSqlFieldName + ' LIKE ' + TioDbFactory.SqlDataConverter.StringToSQL('%<'+ATrueClass.GetClassName+'>%');
-    Result := Result + ATrueClass.GetSqlFieldName + ' LIKE :' + ATrueClass.GetSqlParamName;
+    // A SiblingClassesVirtualMap has one TrueClass condition for every sibling class, in OR (the parameters are
+    //  numbered from 1, see TioFDQuery.FillQueryWhereParams)
+    if AMap.IsSiblingClassesVirtualMap then
+    begin
+      LSiblingConditions := '';
+      for I := 1 to Length(AMap.GetSiblingClassNames) do
+      begin
+        if I > 1 then
+          LSiblingConditions := LSiblingConditions + ' OR ';
+        LSiblingConditions := LSiblingConditions + ATrueClass.GetSqlFieldName + ' LIKE :' + ATrueClass.GetSqlParamName + '_' + I.ToString;
+      end;
+      Result := Result + '(' + LSiblingConditions + ')';
+    end
+    else
+      Result := Result + ATrueClass.GetSqlFieldName + ' LIKE :' + ATrueClass.GetSqlParamName;
   end
   else if Result <> '' then
     Result := 'WHERE ' + Result;

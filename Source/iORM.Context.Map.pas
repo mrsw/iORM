@@ -76,12 +76,29 @@ type
     ///  Note: I could not simply check if the private field FTrueClassVirtualMap was assigned or not because
     ///         at the point where I need this functionality it could be a nil also in the parent base class.
     function IsTrueClassVirtualMap: Boolean; virtual;
+    /// This method return true if it's a SiblingClassesVirtualMap, false otherwise
+    function IsSiblingClassesVirtualMap: Boolean; virtual;
+    /// The names of the sibling classes of a SiblingClassesVirtualMap, empty for the other maps
+    function GetSiblingClassNames: TArray<String>; virtual;
   end;
 
   TioTrueClassVirtualMap = class(TioMap)
   public
     /// This method return true if it's a TrueClassVirtualMap, false otherwise
     function IsTrueClassVirtualMap: Boolean; override;
+  end;
+
+  // Virtual map of the sibling classes that implement the same interface on the same table and connection without a
+  //  common mapped ancestor: it has the properties of all of them, so a load by that interface runs one query
+  //  (global order by and limit) and every row is then loaded with the map of its own true class.
+  //  It has the class reference and the table of the first sibling class.
+  TioSiblingClassesVirtualMap = class(TioTrueClassVirtualMap)
+  strict private
+    FSiblingClassNames: TArray<String>;
+  public
+    constructor Create(const AFirstSiblingMap: IioMap; const ASiblingClassNames: TArray<String>); overload;
+    function GetSiblingClassNames: TArray<String>; override;
+    function IsSiblingClassesVirtualMap: Boolean; override;
   end;
 
 implementation
@@ -183,6 +200,16 @@ begin
   Result := FTrueClassVirtualMap;
 end;
 
+function TioMap.GetSiblingClassNames: TArray<String>;
+begin
+  Result := [];
+end;
+
+function TioMap.IsSiblingClassesVirtualMap: Boolean;
+begin
+  Result := False;
+end;
+
 function TioMap.IsTrueClassVirtualMap: Boolean;
 begin
   Result := False;
@@ -206,6 +233,26 @@ end;
 { TioTrueClassVirtualMap }
 
 function TioTrueClassVirtualMap.IsTrueClassVirtualMap: Boolean;
+begin
+  Result := True;
+end;
+
+{ TioSiblingClassesVirtualMap }
+
+constructor TioSiblingClassesVirtualMap.Create(const AFirstSiblingMap: IioMap; const ASiblingClassNames: TArray<String>);
+begin
+  inherited Create(AFirstSiblingMap.GetClassRef, AFirstSiblingMap.RttiContext, AFirstSiblingMap.RttiType,
+    AFirstSiblingMap.GetTable.DuplicateForTrueClassMap, TioProperties.Create);
+  SetDIContainerImplementersItem(AFirstSiblingMap.GetDIContainerImplementersItem);
+  FSiblingClassNames := ASiblingClassNames;
+end;
+
+function TioSiblingClassesVirtualMap.GetSiblingClassNames: TArray<String>;
+begin
+  Result := FSiblingClassNames;
+end;
+
+function TioSiblingClassesVirtualMap.IsSiblingClassesVirtualMap: Boolean;
 begin
   Result := True;
 end;
