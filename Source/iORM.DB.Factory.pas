@@ -52,6 +52,7 @@ type
     class function WhereItemProperty(APropertyName: String): IioSqlItemWhere;
     class function WhereItemPropertyOID: IioSqlItemWhere;
     class function WhereItemTValue(AValue: TValue): IioSqlItemWhere;
+    class function WhereItemValues(const AValues: TArray<TValue>): IioSqlItemWhere;
     class function WhereItemPropertyEqualsTo(APropertyName: String; AValue: TValue): IioSqlItemWhere;
     class function WhereItemPropertyIn(APropertyName: String; Values: TArray<TValue>): IioSqlItemWhere; overload;
     class function WhereItemPropertyIn(APropertyName: String; Values: TArray<Integer>): IioSqlItemWhere; overload;
@@ -306,6 +307,11 @@ end;
 class function TioDbFactory.WhereItemTValue(AValue: TValue): IioSqlItemWhere;
 begin
   Result := TioSqlItemsWhereTValue.Create(AValue);
+end;
+
+class function TioDbFactory.WhereItemValues(const AValues: TArray<TValue>): IioSqlItemWhere;
+begin
+  Result := TioSqlItemsWhereValues.Create(AValues);
 end;
 
 end.

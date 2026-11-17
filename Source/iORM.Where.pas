@@ -646,92 +646,53 @@ end;
 
 function TioWhere._In(Values: TArray<Integer>): IioWhere;
 var
-  LValue: string;
-  LItemCount: Integer;
-  LElement: Integer;
-  LStrings: TStringList;
+  LValues: TArray<TValue>;
   I: integer;
 begin
   Result := Self;
-  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  SetLength(LValues, Length(Values));
 
-  LStrings := TStringList.Create;
-
-  try
-    LItemCount := Length(Values);
-
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LElement := Values[I];
-
-      LStrings.Add(LElement.ToString);
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+  for I := 0 to High(Values) do
+  begin
+    LValues[I] := TValue.From<Integer>(Values[I]);
   end;
 
-  Self._Value(LValue);
+  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  Self.FWhereItems.Add(TioDbFactory.WhereItemValues(LValues));
 end;
 
 function TioWhere._In(Values: TArray<string>): IioWhere;
 var
-  LValue: string;
-  LItemCount: Integer;
-  LStrings: TStringList;
+  LValues: TArray<TValue>;
   I: integer;
 begin
   Result := Self;
-  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  SetLength(LValues, Length(Values));
 
-  LStrings := TStringList.Create;
-
-  try
-    LItemCount := Length(Values);
-
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LStrings.Add(Values[I]);
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+  for I := 0 to High(Values) do
+  begin
+    LValues[I] := TValue.From<string>(Values[I]);
   end;
 
-  Self._Value(LValue);
+  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  Self.FWhereItems.Add(TioDbFactory.WhereItemValues(LValues));
 end;
 
 function TioWhere._In(Values: TArray<Double>): IioWhere;
 var
-  LValue: string;
-  LItemCount: Integer;
-  LElement: Double;
-  LStrings: TStringList;
+  LValues: TArray<TValue>;
   I: integer;
 begin
   Result := Self;
-  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  SetLength(LValues, Length(Values));
 
-  LStrings := TStringList.Create;
-
-  try
-    LItemCount := Length(Values);
-
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LElement := Values[I];
-
-      LStrings.Add(LElement.ToString);
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+  for I := 0 to High(Values) do
+  begin
+    LValues[I] := TValue.From<Double>(Values[I]);
   end;
 
-  Self._Value(LValue);
+  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  Self.FWhereItems.Add(TioDbFactory.WhereItemValues(LValues));
 end;
 
 function TioWhere._IsNotNull: IioWhere;
@@ -2452,66 +2413,38 @@ end;
 
 function TioWhere._In(Values: TArray<TDateTime>; const UseUTC: Boolean): IioWhere;
 var
-  LValue: string;
-  LItemCount: Integer;
-  LElement: TDateTime;
-  LStrings: TStringList;
+  LValues: TArray<TValue>;
   I: integer;
 begin
   Result := Self;
-  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  // UseUTC is kept for compatibility: the values are converted as in _EqualTo, without time zone
+  SetLength(LValues, Length(Values));
 
-  LStrings := TStringList.Create;
-
-  try
-    LItemCount := Length(Values);
-
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LElement := Values[I];
-
-      // Format to iso8601
-      LStrings.Add(DateToISO8601(LElement, UseUTC).QuotedString(''''));
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+  for I := 0 to High(Values) do
+  begin
+    LValues[I] := TValue.From<TDateTime>(Values[I]);
   end;
 
-  Self._Value(LValue);
+  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  Self.FWhereItems.Add(TioDbFactory.WhereItemValues(LValues));
 end;
 
 function TioWhere._In(Values: TArray<TDate>; const UseUTC: Boolean): IioWhere;
 var
-  LValue: string;
-  LItemCount: Integer;
-  LElement: TDate;
-  LStrings: TStringList;
+  LValues: TArray<TValue>;
   I: integer;
 begin
   Result := Self;
-  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  // UseUTC is kept for compatibility: the values are converted as in _EqualTo, without time zone
+  SetLength(LValues, Length(Values));
 
-  LStrings := TStringList.Create;
-
-  try
-    LItemCount := Length(Values);
-
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LElement := Values[I];
-
-      // Format to iso8601
-      LStrings.Add(DateToISO8601(LElement, UseUTC).QuotedString(''''));
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+  for I := 0 to High(Values) do
+  begin
+    LValues[I] := TValue.From<TDate>(Values[I]);
   end;
 
-  Self._Value(LValue);
+  Self.FWhereItems.Add(TioDbFactory.CompareOperator._In);
+  Self.FWhereItems.Add(TioDbFactory.WhereItemValues(LValues));
 end;
 
 function TioWhere<T>._EqualTo(AValue: Currency): IioWhere<T>;

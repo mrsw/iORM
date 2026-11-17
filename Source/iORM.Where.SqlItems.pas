@@ -80,6 +80,20 @@ type
     function HasParameter: Boolean; override;
   end;
 
+  // Specialized SqlItemWhere returning the list of values of the IN operator: "(v1, v2, ...)"
+  // Every value is converted by the SqlDataConverter of the connection, as in TioSqlItemsWhereTValue;
+  // an empty list returns "(NULL)", a condition that is never true
+  TioSqlItemsWhereValues = class(TioSqlItemsWhere)
+  strict private
+    FValues: TArray<TValue>;
+  public
+    class function ValuesToSql(const AMap: IioMap; const AValues: TArray<TValue>): String;
+    constructor Create(const ASqlText: String); reintroduce; overload; // raise exception
+    constructor Create(const AValues: TArray<TValue>); reintroduce; overload;
+    function GetSql(const AMap: IioMap): String; override;
+    function HasParameter: Boolean; override;
+  end;
+
   // Specialized SqlItemWhere for text conditions with tags translating
   // property to fieldname
   TioSqlItemsWhereText = class(TioSqlItemsWhere)
@@ -157,7 +171,7 @@ uses
   Classes,
   iORM.Exceptions, iORM.DB.Factory, iORM.SqlTranslator,
   iORM.Context.Properties.Interfaces, System.SysUtils, System.Types,
-  iORM.Context.Container, System.StrUtils, iORM.Utilities, iORM.Where.Factory;
+  iORM.Context.Container, System.StrUtils, iORM.Utilities, iORM.Where.Factory, System.TypInfo;
 
 { TioSqlItemsWhereValue }
 
@@ -178,6 +192,47 @@ begin
 end;
 
 function TioSqlItemsWhereTValue.HasParameter: Boolean;
+begin
+  Result := False;
+end;
+
+{ TioSqlItemsWhereValues }
+
+class function TioSqlItemsWhereValues.ValuesToSql(const AMap: IioMap; const AValues: TArray<TValue>): String;
+var
+  LItems: TArray<String>;
+  I: Integer;
+begin
+  if Length(AValues) = 0 then
+    Exit('(NULL)');
+
+  SetLength(LItems, Length(AValues));
+
+  for I := 0 to High(AValues) do
+  begin
+    LItems[I] := TioDBFactory.SqlDataConverter(AMap.GetTable.GetConnectionDefName).TValueToSql(AValues[I]);
+  end;
+
+  Result := '(' + String.Join(', ', LItems) + ')';
+end;
+
+constructor TioSqlItemsWhereValues.Create(const ASqlText: String);
+begin
+  raise EioGenericException.Create(Self.ClassName + ': wrong constructor called');
+end;
+
+constructor TioSqlItemsWhereValues.Create(const AValues: TArray<TValue>);
+begin
+  FValues := AValues;
+end;
+
+function TioSqlItemsWhereValues.GetSql(const AMap: IioMap): String;
+begin
+  // NB: No inherited
+  Result := ValuesToSql(AMap, FValues);
+end;
+
+function TioSqlItemsWhereValues.HasParameter: Boolean;
 begin
   Result := False;
 end;
@@ -395,35 +450,26 @@ end;
 function TioSqlItemsWherePropertyIn.GetSql(const AMap: IioMap): String;
 var
   AProp: IioProperty;
-  LValue: string;
-  LItemCount: Integer;
+  LValues: TArray<TValue>;
   LElement: TValue;
-  LStrings: TStringList;
   I: integer;
 begin
-  LStrings := TStringList.Create;
+  SetLength(LValues, FValue.GetArrayLength);
 
-  try
-    LItemCount := FValue.GetArrayLength;
+  for I := 0 to High(LValues) do
+  begin
+    LElement := FValue.GetArrayElement(I);
 
-    for I := 0 to Pred(LItemCount) do
-    begin
-      LElement := FValue.GetArrayElement(I);
+    // The elements of a TArray<TValue> are TValue themselves: the converter needs the inner value
+    if LElement.TypeInfo = System.TypeInfo(TValue) then
+      LElement := LElement.AsType<TValue>;
 
-      if LElement.IsType<String> then
-        LStrings.Add(LElement.ToString.QuotedString(''''))
-      else
-        LStrings.Add(LElement.ToString);
-    end;
-
-    LValue := LStrings.CommaText;
-  finally
-    LStrings.Free;
+    LValues[I] := LElement;
   end;
 
   // NB: No inherited
   AProp := AMap.GetProperties.GetPropertyByName(FSqlText);
-  Result := AProp.GetSqlQualifiedFieldName + TioDBFactory.CompareOperator._In.GetSql + '(' + LValue + ')';
+  Result := AProp.GetSqlQualifiedFieldName + TioDBFactory.CompareOperator._In.GetSql + TioSqlItemsWhereValues.ValuesToSql(AMap, LValues);
 end;
 
 function TioSqlItemsWherePropertyIn.HasParameter: Boolean;
