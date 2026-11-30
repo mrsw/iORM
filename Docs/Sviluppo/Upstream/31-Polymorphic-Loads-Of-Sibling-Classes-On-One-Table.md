@@ -4,7 +4,7 @@ Reference note for the original iORM author. It describes how a load by an
 interface implemented by sibling classes mapped on the same table, without a
 common mapped ancestor, now runs one query instead of one query per class.
 It is application-agnostic and follows
-`Polymorphic-Loads-With-A-Mapped-Common-Ancestor.md`, which covers the case
+`29-Polymorphic-Loads-With-A-Mapped-Common-Ancestor.md`, which covers the case
 with a mapped common ancestor.
 
 Fork reference: branch `fix_Interface_Load_Sibling_Classes_Same_Table_Single_Query`.
@@ -156,7 +156,7 @@ collide.
 
 - Hierarchies with a mapped common ancestor on the same table: every class
   has the same far ancestor, there is no group, and the behavior is the one
-  described in `Polymorphic-Loads-With-A-Mapped-Common-Ancestor.md`.
+  described in `29-Polymorphic-Loads-With-A-Mapped-Common-Ancestor.md`.
 - Loads by class: they never use the new mode.
 - Interfaces implemented by classes on **different** tables: still one
   query per table, with the order and the limit in blocks (backlog B1).
