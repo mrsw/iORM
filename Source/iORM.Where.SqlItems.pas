@@ -272,7 +272,11 @@ end;
 function TioSqlItemsWhereText.GetSql(const AMap: IioMap): String;
 begin
   // NB: No inherited
-  Result := TioSqlTranslator.Translate(FSqlText, AMap.GetClassName);
+  // The self tags of a SiblingClassesVirtualMap are resolved on it, not on the map of its first sibling class
+  if AMap.IsSiblingClassesVirtualMap then
+    Result := TioSqlTranslator.TranslateOnMap(FSqlText, AMap)
+  else
+    Result := TioSqlTranslator.Translate(FSqlText, AMap.GetClassName);
 end;
 
 function TioSqlItemsWhereText.HasParameter: Boolean;

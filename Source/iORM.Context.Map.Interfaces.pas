@@ -43,6 +43,8 @@ uses
 const
   //  Note: TCVM stands for  "True Class Virtual Map"
   TRUECLASS_VIRTUALMAP_NAME_PREFIX = '<TCVM>';
+  //  Note: SCVM stands for "Sibling Classes Virtual Map"
+  SIBLINGCLASSES_VIRTUALMAP_NAME_PREFIX = '<SCVM>';
 
 type
 
@@ -74,6 +76,11 @@ type
     procedure BuildTrueClassVirtualMap;
     /// This method adds the properties of this class to the TrueClassVirtualMaps of its ancestors mapped on the same table and connection
     procedure CopyPropertiesToAncestorsTrueClassVirtualMaps;
+    /// This method return true if it's a SiblingClassesVirtualMap: the virtual map of the sibling classes that implement
+    ///  the same interface on the same table and connection without a common mapped ancestor
+    function IsSiblingClassesVirtualMap: Boolean;
+    /// The names of the sibling classes (far ancestors) of a SiblingClassesVirtualMap, empty for the other maps
+    function GetSiblingClassNames: TArray<String>;
   end;
 
 implementation

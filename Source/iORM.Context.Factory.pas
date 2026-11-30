@@ -135,7 +135,13 @@ begin
   // Retrieve the map from the MapContainer and if it is in some TrueClass mode then return
   // the TrueClassVirtualMap passing the original resolved tur class virtual map also
   LMap := TioMapContainer.GetMap(AClassName);
-  if LMap.GetTable.IsTrueClass then
+  // A SiblingClassesVirtualMap is already the virtual map of all its classes
+  if LMap.IsSiblingClassesVirtualMap then
+  begin
+    Result := TioContext.Create(AIntent, LMap, AWhere, nil, nil, '', '', ABlindLevel);
+    Result.OriginalNonTrueClassMap := LMap;
+  end
+  else if LMap.GetTable.IsTrueClass then
   begin
     Result := TioContext.Create(AIntent, LMap.GetTrueClassVirtualMap, AWhere, nil, nil, '', '', ABlindLevel);
     Result.OriginalNonTrueClassMap := LMap;

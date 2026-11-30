@@ -147,7 +147,7 @@ begin
   inherited;
   Result := 0;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try
@@ -192,7 +192,7 @@ var
 begin
   inherited;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try
@@ -552,7 +552,7 @@ var
 begin
   inherited;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try
@@ -604,7 +604,7 @@ var
 begin
   inherited;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try
@@ -1013,7 +1013,7 @@ var
 begin
   inherited;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try
@@ -1122,7 +1122,7 @@ var
 begin
   inherited;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Wrap the list into a DuckTypedList
   LDuckTypedList := TioDuckTypedFactory.DuckTypedList(AList);
   // Create the IioContext cache (optimization)
@@ -1227,7 +1227,7 @@ begin
   inherited;
   Result := nil;
   // Resolve the type and alias
-  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllDistinctByConnectionAndTable);
+  LResolvedTypeList := TioResolverFactory.GetResolver(rsByDependencyInjection).Resolve(AWhere.TypeName, AWhere.TypeAlias, rmAllMergingSiblingsByConnectionAndTable);
   // Get the transaction collection
   LTransactionCollection := TioDBFactory.TransactionCollection;
   try

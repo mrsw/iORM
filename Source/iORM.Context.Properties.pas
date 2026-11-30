@@ -271,6 +271,7 @@ type
     FObjUpdatedUserNameProperty: IioProperty;
     FBlobFieldExists: Boolean;
     FContainsHasManyOrHasOneProperties: Boolean;
+    FAmbiguousPropertyNames: TArray<String>;
   private
     // ObjStatus property
     function GetObjStatusProperty: IioProperty;
@@ -318,6 +319,7 @@ type
     function PropertyExists(const APropertyName: String): Boolean;
     function GetIdProperty: IioProperty;
     function GetPropertyByName(const APropertyName: String; const ARaiseIfNotFound: Boolean = True): IioProperty;
+    procedure AddAmbiguousPropertyName(const APropertyName: String);
     procedure SetTable(const ATable: IioTable);
     // Blob field present
     function BlobFieldExists: Boolean;
@@ -1138,11 +1140,22 @@ begin
   Result := FObjVersionProperty;
 end;
 
+procedure TioProperties.AddAmbiguousPropertyName(const APropertyName: String);
+begin
+  if IndexText(APropertyName, FAmbiguousPropertyNames) = -1 then
+    FAmbiguousPropertyNames := FAmbiguousPropertyNames + [APropertyName];
+end;
+
 function TioProperties.GetPropertyByName(const APropertyName: String; const ARaiseIfNotFound: Boolean = True): IioProperty;
 var
   CurrProp: IioProperty;
 begin
   Result := nil;
+  // A property name mapped on different fields by the sibling classes of a SiblingClassesVirtualMap cannot be resolved
+  //  on one field: raise instead of using the field of only one of the classes (wrong results without errors)
+  if (Length(FAmbiguousPropertyNames) > 0) and (IndexText(APropertyName, FAmbiguousPropertyNames) > -1) then
+    raise EioGenericException.Create(Self.ClassName + ': Context property "' + APropertyName +
+      '" is ambiguous: the classes implementing the interface on the same table map it on different fields.');
   for CurrProp in FPropertyItems do
     if CurrProp.GetName.ToUpper.Equals(APropertyName.ToUpper) then
       Exit(CurrProp);

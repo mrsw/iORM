@@ -36,13 +36,14 @@ unit iORM.SqlTranslator;
 interface
 
 uses
-  System.RegularExpressions;
+  System.RegularExpressions, iORM.Context.Map.Interfaces;
 
 type
 
   TioSqlTranslator = class
   protected
     FSelfClassName: String;
+    FSelfMap: IioMap;
     FQualifiedFieldName: Boolean;
     function RemoveDelimiters(const AValue:string): String;
     function GetClassName(const AValue:string): String;
@@ -52,6 +53,9 @@ type
   public
     constructor Create(const ASelfClassName: String; const AQualifiedFieldName: Boolean);
     class function Translate(const AValue, ASelfClassName:String; const AQualifiedFieldName:Boolean=True): String;
+    /// Like Translate but the self (and interface) tags are resolved on ASelfMap instead of the map of its class
+    ///  (used for a SiblingClassesVirtualMap, that has the class of its first sibling class)
+    class function TranslateOnMap(const AValue: String; const ASelfMap: IioMap; const AQualifiedFieldName: Boolean = True): String;
 //    class function Translate(const AValue, ASelfClassName:String; const AQualifiedFieldName:Boolean=True): String; overload;
   end;
 
@@ -59,7 +63,7 @@ implementation
 
 uses
   SysUtils, iORM.Context.Interfaces, iORM.Context.Factory,
-  iORM.Context.Container, iORM.Context.Map.Interfaces,
+  iORM.Context.Container,
   iORM.Exceptions;
 
 { TioSqlTranslator }
@@ -115,7 +119,10 @@ begin
   LSqlTag := Self.RemoveDelimiters(Match.Value);
   LClassName := Self.GetClassName(LSqlTag);
   LPropName := Self.GetPropertyName(LSqlTag);
-  LMap := TioMapContainer.GetMap(LClassName);
+  if Assigned(FSelfMap) and SameText(LClassName, FSelfClassName) then
+    LMap := FSelfMap
+  else
+    LMap := TioMapContainer.GetMap(LClassName);
   Result := LMap.GetTable.TableName;
   if LPropName <> '' then
   begin
@@ -132,6 +139,19 @@ var
 begin
   LSqlTranslator := Self.Create(ASelfClassName, AQualifiedFieldName);
   try
+    Result := LSqlTranslator.TranslateInternal(AValue);
+  finally
+    LSqlTranslator.Free;
+  end;
+end;
+
+class function TioSqlTranslator.TranslateOnMap(const AValue: String; const ASelfMap: IioMap; const AQualifiedFieldName: Boolean): String;
+var
+  LSqlTranslator: TioSqlTranslator;
+begin
+  LSqlTranslator := Self.Create(ASelfMap.GetClassName, AQualifiedFieldName);
+  try
+    LSqlTranslator.FSelfMap := ASelfMap;
     Result := LSqlTranslator.TranslateInternal(AValue);
   finally
     LSqlTranslator.Free;

@@ -175,6 +175,9 @@ type
     function PropertyExists(const APropertyName: String): Boolean;
     function GetIdProperty: IioProperty;
     function GetPropertyByName(const APropertyName: String; const ARaiseIfNotFound: Boolean = True): IioProperty;
+    /// Marks a property name as ambiguous (SiblingClassesVirtualMap only): the sibling classes map it on different
+    ///  fields, so a where or an order by on it (by the interface) cannot be resolved on one field
+    procedure AddAmbiguousPropertyName(const APropertyName: String);
     procedure SetTable(const ATable: IioTable);
     // Blob field present
     function BlobFieldExists: Boolean;

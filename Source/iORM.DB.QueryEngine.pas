@@ -76,7 +76,7 @@ uses
   iORM.DB.Factory, FireDac.Stan.Param, System.Rtti,
   iORM.Attributes, Data.DB, iORM.Interfaces, SysUtils,
   iORM.Where.SqlItems.Interfaces, iORM.DB.ConnectionContainer,
-  System.ioUtils, iORM.Exceptions, iORM.Context.Factory;
+  System.ioUtils, iORM.Exceptions, iORM.Context.Factory, iORM.Context.Map.Interfaces;
 
 { TioQueryEngine }
 
@@ -85,7 +85,12 @@ uses
 class function TioQueryEngine.ComposeQueryIdentity(const AContext: IioContext; const AIdentity: String; const AForceCacheable: Boolean): String;
 begin
   if (AContext.WhereExist and AContext.Where.IsCacheable) or AForceCacheable then
-    Result := AContext.GetClassRef.QualifiedClassName + ':' + AIdentity
+  begin
+    Result := AContext.GetClassRef.QualifiedClassName + ':' + AIdentity;
+    // A SiblingClassesVirtualMap has the class reference of its first sibling class but its queries are different
+    if AContext.Map.IsSiblingClassesVirtualMap then
+      Result := SIBLINGCLASSES_VIRTUALMAP_NAME_PREFIX + String.Join(',', AContext.Map.GetSiblingClassNames) + ':' + Result;
+  end
   else
     Result := String.Empty;
 end;
